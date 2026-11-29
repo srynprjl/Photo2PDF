@@ -14,6 +14,9 @@ license=('custom')
 depends=('gtk3' 'glib2' 'gcc-libs' 'zlib' 'util-linux-libs' 'xz')
 source=("${pkgname}-${pkgver}-linux-x86_64.tar.gz")
 sha256sums=('SKIP')
+# The bundle is a finished release build, so there is nothing to strip and no
+# debug symbols to split into a second package.
+options=('!strip' '!debug')
 
 package() {
   install -d "$pkgdir/opt/$pkgname" "$pkgdir/usr/bin" \

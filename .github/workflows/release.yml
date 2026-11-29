@@ -18,7 +18,7 @@ jobs:
     name: Linux (tar.gz, deb, rpm, AppImage)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: subosito/flutter-action@v2
         with:
@@ -53,7 +53,7 @@ jobs:
           APPIMAGETOOL=/tmp/appimagetool APPIMAGE_EXTRACT_AND_RUN=1 \
             ./packaging/linux/build-appimage.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: linux-dist
           path: dist/*
@@ -64,32 +64,45 @@ jobs:
     runs-on: ubuntu-24.04
     needs: linux
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: linux-dist
           path: dist
 
-      # makepkg refuses to run as root, and this runner is Ubuntu, so the Arch
-      # package is built inside Arch with an ordinary user.
+      # This runner is Ubuntu, so the package is built inside Arch. makepkg
+      # refuses to run as root, hence --user: the container runs as the runner's
+      # own uid, which also keeps the resulting files ours to copy.
+      # The recipe gets a copy in /tmp rather than the checkout, so nothing
+      # touches the workspace's git files.
+      # --nodeps because the recipe's depends are runtime libraries for the
+      # prebuilt bundle, not build inputs, and base-devel has no gtk3; makepkg
+      # exits 8 (E_INSTALL_DEPS_FAILED) otherwise.
       - name: makepkg
         run: |
-          cp dist/photo2pdf-*-linux-x86_64.tar.gz packaging/arch/
-          docker run --rm -v "$PWD:/w" -w /w/packaging/arch archlinux:base-devel \
-            bash -lc 'useradd -m builder && chown -R builder /w && su builder -c "makepkg -f"'
+          build=/tmp/archbuild
+          rm -rf "$build"
+          mkdir -p "$build"
+          cp packaging/arch/PKGBUILD "$build/"
+          cp dist/photo2pdf-*-linux-x86_64.tar.gz "$build/"
+          chmod -R a+rwX "$build"
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$build:/build" -w /build archlinux:base-devel \
+            makepkg -f --nodeps --nocheck
+          cp "$build"/*.pkg.tar.zst dist/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: arch-dist
-          path: packaging/arch/*.pkg.tar.zst
+          path: dist/*.pkg.tar.zst
           if-no-files-found: error
 
   windows:
     name: Windows
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: subosito/flutter-action@v2
         with:
@@ -110,7 +123,7 @@ jobs:
           Compress-Archive -Path build/windows/x64/runner/Release/* `
             -DestinationPath "dist/Photo2PDF-$version-windows-x64.zip"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: windows-dist
           path: dist/*
@@ -120,7 +133,7 @@ jobs:
     name: macOS
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: subosito/flutter-action@v2
         with:
@@ -141,7 +154,7 @@ jobs:
             "build/macos/Build/Products/Release/photo2pdf.app" \
             "dist/Photo2PDF-$version-macos.zip"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: macos-dist
           path: dist/*
@@ -151,9 +164,9 @@ jobs:
     name: Android (APK)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -204,7 +217,7 @@ jobs:
           apksigner=$(find "$sdk/build-tools" -name apksigner | sort | tail -1)
           "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: android-dist
           path: dist/*
@@ -216,13 +229,13 @@ jobs:
     needs: [linux, arch, windows, macos, android]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: '*-dist'
           path: dist
           merge-multiple: true
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: dist/*
           generate_release_notes: true
