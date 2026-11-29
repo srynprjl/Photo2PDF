@@ -16,9 +16,13 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
-// Puts the app's own mark in the title bar and the task bar. The Flutter
-// bundle has no .desktop file of its own, so without this a dev build shows
-// the stock GTK placeholder.
+// Sets the icon on the window itself, which is what X11 window managers read
+// (a bundled build has no installed icon theme entry to fall back on).
+//
+// Wayland is different: an xdg-shell window carries no icon pixels at all, so
+// gtk_window_set_icon* is ignored there and the compositor draws the icon of
+// the desktop entry named after the window's app id. See APPLICATION_ID and
+// linux/packaging/com.sysnefo.photo2pdf.desktop.
 static void my_application_set_window_icon(GtkWindow* window) {
   g_autofree gchar* executable = g_file_read_link("/proc/self/exe", nullptr);
   if (executable == nullptr) return;
@@ -142,6 +146,10 @@ MyApplication* my_application_new() {
   // corresponding .desktop file. This ensures better integration by allowing
   // the application to be recognized beyond its binary name.
   g_set_prgname(APPLICATION_ID);
+
+  // GTK3 takes the Wayland app id from the program name, so the desktop entry
+  // has to be called com.sysnefo.photo2pdf.desktop for the shell to find it.
+  gtk_window_set_default_icon_name(APPLICATION_ID);
 
   return MY_APPLICATION(g_object_new(my_application_get_type(),
                                      "application-id", APPLICATION_ID, "flags",

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Photo2PDF
+GenericName=Photo to PDF converter
+Comment=Turn photos into one PDF, and a PDF back into photos
+Exec=photo2pdf %U
+TryExec=photo2pdf
+Icon=com.sysnefo.photo2pdf
+Terminal=false
+Categories=Graphics;
+Keywords=pdf;photo;image;picture;scan;convert;
+StartupNotify=true
+StartupWMClass=com.sysnefo.photo2pdf

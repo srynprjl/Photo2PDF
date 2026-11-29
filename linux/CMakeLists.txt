@@ -121,6 +121,17 @@ install(CODE "
 install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" COMPONENT Runtime)
 
+# The desktop entry and the icons it names, for task bars and app grids. A
+# Wayland window has no icon of its own, so the shell resolves the window's app
+# id (APPLICATION_ID) to <app id>.desktop and draws the Icon= named there.
+# These belong in the data dirs of a real install, which
+# linux/install-desktop-entry.sh does for a per-user run; the rules below let a
+# packager (deb, AppImage) place the same files under /usr.
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/com.sysnefo.photo2pdf.desktop"
+  DESTINATION "share/applications" COMPONENT Runtime)
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/packaging/icons/hicolor"
+  DESTINATION "share/icons" COMPONENT Runtime)
+
 # Install the AOT library on non-Debug builds only.
 if(NOT CMAKE_BUILD_TYPE MATCHES "Debug")
   install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
