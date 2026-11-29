@@ -164,8 +164,29 @@ jobs:
           channel: stable
           cache: true
 
-      # android/app/build.gradle.kts still signs release builds with the debug
-      # key, so this APK installs fine but is not store-ready yet.
+      # The upload key never lives in the repo: put the keystore in the
+      # ANDROID_KEYSTORE_BASE64 secret (`base64 -w0 ~/photo2pdf-upload.jks`) and
+      # the three passwords in the secrets named below. Without them the build
+      # still succeeds, but Gradle falls back to the debug key.
+      - name: Release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set; the release APK is signed with the debug key and is not store-ready."
+            exit 0
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/upload-keystore.jks
+          cat > android/key.properties <<EOF
+          storePassword=$ANDROID_STORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=${ANDROID_KEY_ALIAS:-upload}
+          storeFile=$GITHUB_WORKSPACE/android/upload-keystore.jks
+          EOF
+
       - name: Build
         run: |
           flutter pub get
@@ -176,6 +197,12 @@ jobs:
           version=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml | head -1)
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk "dist/Photo2PDF-$version-android.apk"
+
+      - name: Check the APK signature
+        run: |
+          sdk=${ANDROID_HOME:-$ANDROID_SDK_ROOT}
+          apksigner=$(find "$sdk/build-tools" -name apksigner | sort | tail -1)
+          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk
 
       - uses: actions/upload-artifact@v4
         with:

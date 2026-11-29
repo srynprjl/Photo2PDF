@@ -1,0 +1,13 @@
+# Copy this to android/key.properties (gitignored) to sign release builds with
+# your own key. Without it, release builds are signed with the debug key and the
+# APK is not store-ready.
+#
+# Create an upload key once, then keep the .jks and these passwords out of git:
+#   keytool -genkeypair -v -keystore ~/photo2pdf-upload.jks -alias upload \
+#     -keyalg RSA -keysize 4096 -validity 10000
+#
+# storeFile may be absolute or relative to android/app/.
+storePassword=changeit
+keyPassword=changeit
+keyAlias=upload
+storeFile=/absolute/path/to/photo2pdf-upload.jks

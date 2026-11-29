@@ -40,6 +40,11 @@ migrate_working_dir/
 /packaging/arch/*.pkg.tar.zst
 /packaging/arch/photo2pdf-*-linux-x86_64.tar.gz
 
+# Android release signing: the key and its passwords never go in git
+/android/key.properties
+**/*.jks
+**/*.keystore
+
 # Symbolication related
 app.*.symbols
 
