@@ -12,7 +12,7 @@ Name:       photo2pdf
 Version:    %{_appversion}
 Release:    %{_apprelease}%{?dist}
 Summary:    Turn photos into one PDF, and a PDF back into photos
-License:    Proprietary
+License:    GPL-3.0-or-later
 URL:        https://github.com/srynprjl/Photo2PDF
 BuildArch:  x86_64
 # Bundled libraries (libpdfium, the Flutter engine) resolve from /opt, so the
@@ -38,11 +38,12 @@ mkdir -p %{buildroot}
 cp -a %{_sourcedir}/root/. %{buildroot}/
 
 %files
+%license /usr/share/licenses/photo2pdf/LICENSE
 /opt/photo2pdf
 %{_bindir}/photo2pdf
 %{_datadir}/applications/com.sysnefo.photo2pdf.desktop
 %{_datadir}/icons/hicolor/*/apps/com.sysnefo.photo2pdf.png
 
 %changelog
-* Sat Nov 29 2026 Shreyan Parajuli <account@sysnefo.com> - %{version}-%{release}
+* Sun Nov 29 2026 Shreyan Parajuli <account@sysnefo.com> - %{version}-%{release}
 - Package the 1.0.0 release.

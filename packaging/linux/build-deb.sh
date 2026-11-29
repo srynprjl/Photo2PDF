@@ -13,6 +13,41 @@ rm -rf "$work"
 mkdir -p "$root/DEBIAN" "$dist"
 stage_app_tree "$root"
 
+# Debian policy puts the licence in /usr/share/doc/<package>/copyright, not in
+# the shared licences directory the rpm and Arch packages use, so the file is
+# moved there and a machine-readable copyright is written beside it.
+if [ -f "$root/usr/share/licenses/photo2pdf/LICENSE" ]; then
+  install -d "$root/usr/share/doc/photo2pdf"
+  mv "$root/usr/share/licenses/photo2pdf/LICENSE" \
+    "$root/usr/share/doc/photo2pdf/LICENSE"
+  rm -rf "$root/usr/share/licenses"
+fi
+
+cat > "$root/usr/share/doc/photo2pdf/copyright" <<'COPYRIGHT'
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Photo2PDF
+Source: https://github.com/srynprjl/Photo2PDF
+
+Files: *
+Copyright: 2026 Shreyan Parajuli <account@sysnefo.com>
+License: GPL-3+
+ This program is free software: you can redistribute it and/or modify it under
+ the terms of the GNU General Public License as published by the Free Software
+ Foundation, either version 3 of the License, or (at your option) any later
+ version.
+ .
+ This program is distributed in the hope that it will be useful, but WITHOUT ANY
+ WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+ PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+ .
+ You should have received a copy of the GNU General Public License along with
+ this program.  If not, see <https://www.gnu.org/licenses/>.
+ .
+ On Debian systems the complete text of the GNU General Public License version 3
+ is in /usr/share/common-licenses/GPL-3; a copy also ships beside this file as
+ /usr/share/doc/photo2pdf/LICENSE.
+COPYRIGHT
+
 installed_size=$(du -sk "$root" | cut -f1)
 
 cat > "$root/DEBIAN/control" <<EOF

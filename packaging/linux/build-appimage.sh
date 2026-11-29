@@ -22,6 +22,9 @@ mkdir -p "$appdir/usr" "$dist"
 
 # The whole bundle under usr/, so the binary still finds its data/ and lib/.
 cp -a "$bundle_dir/." "$appdir/usr/"
+if [ -f "$project_root/LICENSE" ]; then
+  cp "$project_root/LICENSE" "$appdir/usr/LICENSE"
+fi
 
 cat > "$appdir/AppRun" <<'EOF'
 #!/bin/sh

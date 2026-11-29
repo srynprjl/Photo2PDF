@@ -212,3 +212,12 @@ the part that used to cost a quarter of a second per A4 page on the UI isolate
 
 No network calls, no accounts, no analytics. Photos are read only when you pick
 them and written only where you ask.
+
+## License
+
+Photo2PDF is free software under the GNU General Public License, version 3 or
+later; the full text is in `LICENSE`. Every package carries it in the place its
+system expects: the deb as `/usr/share/doc/photo2pdf/copyright` (with the text
+beside it as `LICENSE`), the rpm and the Arch package as
+`/usr/share/licenses/photo2pdf/LICENSE`, the tarball at its root, and the
+AppImage in `usr/`.

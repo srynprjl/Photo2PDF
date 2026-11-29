@@ -10,7 +10,7 @@ pkgrel=1
 pkgdesc="Turn photos into one PDF, and a PDF back into photos"
 arch=('x86_64')
 url="https://github.com/srynprjl/Photo2PDF"
-license=('custom')
+license=('GPL-3.0-or-later')
 depends=('gtk3' 'glib2' 'gcc-libs' 'zlib' 'util-linux-libs' 'xz')
 source=("${pkgname}-${pkgver}-linux-x86_64.tar.gz")
 sha256sums=('SKIP')
@@ -28,6 +28,9 @@ package() {
   install -m644 "$srcdir/$pkgname-$pkgver/share/applications/com.sysnefo.photo2pdf.desktop" \
     "$pkgdir/usr/share/applications/com.sysnefo.photo2pdf.desktop"
   cp -a "$srcdir/$pkgname-$pkgver/share/icons/hicolor" "$pkgdir/usr/share/icons/"
+
+  install -Dm644 "$srcdir/$pkgname-$pkgver/LICENSE" \
+    "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 
   # The shipped entry says `photo2pdf`, which resolves through /usr/bin once
   # installed; keep it explicit so the launcher works even without PATH tricks.

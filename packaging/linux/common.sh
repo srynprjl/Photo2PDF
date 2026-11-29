@@ -45,6 +45,12 @@ stage_app_tree() {
   install -m644 "$project_root/linux/packaging/$desktop_id.desktop" \
     "$root/usr/share/applications/$desktop_id.desktop"
   cp -a "$project_root/linux/packaging/icons/hicolor" "$root/usr/share/icons/"
+  # The rpm and Arch packages declare GPL-3.0-or-later, so each ships the text
+  # in the shared licences directory; the deb moves it to its doc directory.
+  if [ -f "$project_root/LICENSE" ]; then
+    install -Dm644 "$project_root/LICENSE" \
+      "$root/usr/share/licenses/photo2pdf/LICENSE"
+  fi
   # The bundle's own entry says `photo2pdf`, which only resolves for a bundle
   # run from its directory; an installed copy is launched from /opt.
   sed -i \

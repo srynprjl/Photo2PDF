@@ -120,7 +120,8 @@ jobs:
         run: |
           $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path build/windows/x64/runner/Release/* `
+          # LICENSE goes in: GPL-3.0 requires the licence to travel with the binary.
+          Compress-Archive -Path build/windows/x64/runner/Release/*, LICENSE `
             -DestinationPath "dist/Photo2PDF-$version-windows-x64.zip"
 
       - uses: actions/upload-artifact@v6
@@ -150,8 +151,14 @@ jobs:
         run: |
           version=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml | head -1)
           mkdir -p dist
-          ditto -c -k --sequesterRsrc --keepParent \
-            "build/macos/Build/Products/Release/photo2pdf.app" \
+          # GPL-3.0 wants the licence alongside the binary, so it rides in the
+          # zip next to the .app rather than being left behind in the repo.
+          stage="build/macos/Photo2PDF-$version"
+          rm -rf "$stage"
+          mkdir -p "$stage"
+          cp -R "build/macos/Build/Products/Release/photo2pdf.app" "$stage/"
+          cp LICENSE "$stage/"
+          ditto -c -k --sequesterRsrc --keepParent "$stage" \
             "dist/Photo2PDF-$version-macos.zip"
 
       - uses: actions/upload-artifact@v6
