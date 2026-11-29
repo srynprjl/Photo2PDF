@@ -103,6 +103,62 @@ flutter analyze                 # no issues
 flutter test                    # 78 tests
 ```
 
+## Packaging and releases
+
+The Linux packages are all cut from `flutter build linux --release`; Windows,
+macOS and Android are built by Flutter itself. Every one of them is built by
+CI on a `v*` tag and attached to the GitHub release.
+
+| Build | Artifact | What it installs |
+|---|---|---|
+| `flutter build windows --release` | CI zips `build/windows/x64/runner/Release/` as `Photo2PDF-<version>-windows-x64.zip` | the `.exe` with its DLLs and `data/`; unpack and run |
+| `flutter build macos --release` | CI zips `build/macos/Build/Products/Release/photo2pdf.app` as `Photo2PDF-<version>-macos.zip` | drag the `.app` into Applications |
+| `flutter build apk --release` | `build/app/outputs/flutter-apk/app-release.apk`; CI ships it as `Photo2PDF-<version>-android.apk` | sideload or upload to Play; signed with `android/key.properties` when that file exists |
+| `packaging/linux/build-tarball.sh` | `dist/photo2pdf-<version>-linux-x86_64.tar.gz` | nothing: unpack anywhere and run `./photo2pdf` |
+| `packaging/linux/build-deb.sh` | `dist/photo2pdf_<version>_amd64.deb` | `/opt/photo2pdf`, a `/usr/bin/photo2pdf` symlink, the desktop entry and the hicolor icons |
+| `packaging/linux/build-rpm.sh` | `dist/photo2pdf-<version>-<release>.x86_64.rpm` | the same layout, through `rpmbuild` |
+| `packaging/arch/PKGBUILD` | `photo2pdf-<version>-1-x86_64.pkg.tar.zst` | the same layout, through pacman |
+| `packaging/linux/build-appimage.sh` | `dist/Photo2PDF-<version>-x86_64.AppImage` | one file; the bundle sits under `usr/` in it and `AppRun` starts it |
+
+The deb, rpm, Arch package and AppImage share one layout (`packaging/linux/common.sh`):
+the Flutter bundle in `/opt/photo2pdf` (binary, `lib/` and `data/` have to stay
+together), `/usr/bin/photo2pdf` pointing at it, and
+`com.sysnefo.photo2pdf.desktop` with its hicolor icons in `/usr/share` — that
+entry's `Icon=` is what Wayland task bars draw, since a Wayland window has no
+icon of its own.
+
+`build-deb.sh` assembles the archive and packs it with `ar`, so it needs no
+`dpkg-deb`. `build-appimage.sh` needs appimagetool
+(`APPIMAGETOOL=/path/to/appimagetool ./packaging/linux/build-appimage.sh`, plus
+`APPIMAGE_EXTRACT_AND_RUN=1` where FUSE is missing). For the Arch package, put
+the release tarball in `packaging/arch/` and run `makepkg -f` there.
+
+### Cutting a release
+
+```bash
+# 1. bump the version in pubspec.yaml (name+build, e.g. 1.0.1+2)
+# 2. commit it
+# 3. tag and push both
+
+git commit -am "release 1.0.1"
+git tag -a v1.0.1 -m "Photo2PDF 1.0.1"
+git push origin main v1.0.1
+```
+
+The tag starts `.github/workflows/release.yml`: `linux` runs analyze, the tests,
+the release bundle and the four Linux packages, `arch` builds the PKGBUILD in an
+Arch container from that tarball, and `windows`, `macos` and `android` build
+their own; the last job attaches all of it to the GitHub release with generated
+notes. A `workflow_dispatch` run builds the same artifacts but skips that last
+job, because it only runs for tags. File names take their version from
+`pubspec.yaml`, so bumping it is the only place the number lives.
+
+Android release builds are signed from `android/key.properties` (gitignored;
+template in `android/key.properties.example`). In CI it is written from the
+`ANDROID_KEYSTORE_BASE64` (`base64 -w0 ~/photo2pdf-upload.jks`),
+`ANDROID_STORE_PASSWORD`, `ANDROID_KEY_PASSWORD` and `ANDROID_KEY_ALIAS`
+secrets; without them the APK is debug-signed and the job says so in a warning.
+
 ## Project layout
 
 ```
