@@ -171,7 +171,7 @@ test/fixtures/                             jpg, png, webp, gif, bmp, tiff, heic
 
 ### M2 — Release readiness
 
-- Adaptive icon, splash colour, store metadata.
+- Splash colour, store metadata.
 - Android: review `minSdk`, keystore-backed `signingConfig`, `appbundle`;
   listing text and screenshots.
 - Desktop: release bundles, `.desktop` entry, AppImage/deb wrapper.

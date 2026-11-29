@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive icon (Android 8+): the launcher supplies the shape and masks the
+     108dp layers down to it, so the mark is drawn here at its natural size
+     inside the 66dp safe zone instead of being scaled by the launcher. The
+     legacy ic_launcher.png mipmaps stay for launchers that ask for them. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+</adaptive-icon>
