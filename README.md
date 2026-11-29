@@ -151,7 +151,8 @@ Arch container from that tarball, and `windows`, `macos` and `android` build
 their own; the last job attaches all of it to the GitHub release with generated
 notes. A `workflow_dispatch` run builds the same artifacts but skips that last
 job, because it only runs for tags. File names take their version from
-`pubspec.yaml`, so bumping it is the only place the number lives.
+`pubspec.yaml`, so bump that one; `packaging/arch/PKGBUILD` also carries the
+version in `pkgver`, and the recipe looks for a tarball with exactly that name.
 
 Android release builds are signed from `android/key.properties` (gitignored;
 template in `android/key.properties.example`). In CI it is written from the
