@@ -14,8 +14,23 @@ env:
   FLUTTER_VERSION: '3.50.1'
 
 jobs:
+  # Everything else waits on this: a tag that disagrees with pubspec.yaml or
+  # with the Arch recipe's pkgver would build assets under the wrong name.
+  version:
+    name: Version check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Tag, pubspec.yaml and PKGBUILD must agree
+        env:
+          # Empty on a branch run, so only a real tag is compared.
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: ./packaging/check-version.sh "$TAG"
+
   linux:
     name: Linux (tar.gz, deb, rpm, AppImage)
+    needs: version
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -100,6 +115,7 @@ jobs:
 
   windows:
     name: Windows
+    needs: version
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -132,6 +148,7 @@ jobs:
 
   macos:
     name: macOS
+    needs: version
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
@@ -169,6 +186,7 @@ jobs:
 
   android:
     name: Android (APK)
+    needs: version
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -242,7 +260,14 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+
       - uses: softprops/action-gh-release@v3
         with:
-          files: dist/*
+          files: |
+            dist/*
           generate_release_notes: true

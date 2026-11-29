@@ -136,23 +136,31 @@ the release tarball in `packaging/arch/` and run `makepkg -f` there.
 ### Cutting a release
 
 ```bash
-# 1. bump the version in pubspec.yaml (name+build, e.g. 1.0.1+2)
-# 2. commit it
-# 3. tag and push both
+# 1. bump the version in pubspec.yaml (name+build, e.g. 1.0.2+3) and the
+#    matching pkgver in packaging/arch/PKGBUILD
+# 2. check they agree with the tag you are about to cut
+./packaging/check-version.sh v1.0.2
+# 3. commit, tag and push both
 
-git commit -am "release 1.0.1"
-git tag -a v1.0.1 -m "Photo2PDF 1.0.1"
-git push origin main v1.0.1
+git commit -am "release 1.0.2"
+git tag -a v1.0.2 -m "Photo2PDF 1.0.2"
+git push origin main v1.0.2
 ```
 
-The tag starts `.github/workflows/release.yml`: `linux` runs analyze, the tests,
-the release bundle and the four Linux packages, `arch` builds the PKGBUILD in an
-Arch container from that tarball, and `windows`, `macos` and `android` build
-their own; the last job attaches all of it to the GitHub release with generated
-notes. A `workflow_dispatch` run builds the same artifacts but skips that last
-job, because it only runs for tags. File names take their version from
-`pubspec.yaml`, so bump that one; `packaging/arch/PKGBUILD` also carries the
-version in `pkgver`, and the recipe looks for a tarball with exactly that name.
+The tag starts `.github/workflows/release.yml`: a `version` job first, then
+`linux` (analyze, the tests, the release bundle and the four Linux packages),
+`arch` (the PKGBUILD in an Arch container from that tarball) and `windows`,
+`macos` and `android` on their own runners. The last job attaches all of it to
+the GitHub release with generated notes, plus a `SHA256SUMS` file covering every
+asset. A `workflow_dispatch` run builds the same artifacts but skips that last
+job, because it only runs for tags.
+
+The `version` job runs `packaging/check-version.sh`, which fails the whole run
+when the tag, the `pubspec.yaml` version and the Arch recipe's `pkgver` disagree
+— every other job waits on it. Without a tag argument it only compares the two
+files, which is what you want on a branch. File names take their version from
+`pubspec.yaml`, so that is the one to bump first; the PKGBUILD has to match
+because its recipe looks for a tarball with exactly that name.
 
 Android release builds are signed from `android/key.properties` (gitignored;
 template in `android/key.properties.example`). In CI it is written from the

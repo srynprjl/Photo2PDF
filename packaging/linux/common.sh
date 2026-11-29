@@ -11,7 +11,9 @@
 # The bundle is built by `flutter build linux --release`; point
 # PHOTO2PDF_BUNDLE at a different bundle directory to package that one.
 
-project_root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+# BASH_SOURCE rather than $0: this file is sourced, so $0 is the caller's path
+# and the root has to come from where this file actually lives.
+project_root=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 bundle_dir=${PHOTO2PDF_BUNDLE:-$project_root/build/linux/x64/release/bundle}
 dist=$project_root/dist
 desktop_id=com.sysnefo.photo2pdf
