@@ -1,0 +1,35 @@
+# Maintainer: Shreyan Parajuli <account@sysnefo.com>
+# Arch package for the prebuilt Linux bundle. Build it with the tarball the
+# release ships in the same directory as this file:
+#   ./packaging/linux/build-tarball.sh
+#   cp dist/photo2pdf-*-linux-x86_64.tar.gz packaging/arch/
+#   cd packaging/arch && makepkg -f
+pkgname=photo2pdf
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Turn photos into one PDF, and a PDF back into photos"
+arch=('x86_64')
+url="https://github.com/srynprjl/Photo2PDF"
+license=('custom')
+depends=('gtk3' 'glib2' 'gcc-libs' 'zlib' 'util-linux-libs' 'xz')
+source=("${pkgname}-${pkgver}-linux-x86_64.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  install -d "$pkgdir/opt/$pkgname" "$pkgdir/usr/bin" \
+    "$pkgdir/usr/share/applications" "$pkgdir/usr/share/icons"
+
+  cp -a "$srcdir/$pkgname-$pkgver/." "$pkgdir/opt/$pkgname/"
+  ln -s "/opt/$pkgname/$pkgname" "$pkgdir/usr/bin/$pkgname"
+
+  install -m644 "$srcdir/$pkgname-$pkgver/share/applications/com.sysnefo.photo2pdf.desktop" \
+    "$pkgdir/usr/share/applications/com.sysnefo.photo2pdf.desktop"
+  cp -a "$srcdir/$pkgname-$pkgver/share/icons/hicolor" "$pkgdir/usr/share/icons/"
+
+  # The shipped entry says `photo2pdf`, which resolves through /usr/bin once
+  # installed; keep it explicit so the launcher works even without PATH tricks.
+  sed -i \
+    -e "s|^Exec=.*|Exec=/opt/$pkgname/$pkgname %U|" \
+    -e "s|^TryExec=.*|TryExec=/opt/$pkgname/$pkgname|" \
+    "$pkgdir/usr/share/applications/com.sysnefo.photo2pdf.desktop"
+}

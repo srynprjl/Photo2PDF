@@ -31,7 +31,14 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+/dist/
 /coverage/
+
+# What makepkg leaves in packaging/arch/
+/packaging/arch/src/
+/packaging/arch/pkg/
+/packaging/arch/*.pkg.tar.zst
+/packaging/arch/photo2pdf-*-linux-x86_64.tar.gz
 
 # Symbolication related
 app.*.symbols
