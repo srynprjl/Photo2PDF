@@ -185,7 +185,7 @@ jobs:
           if-no-files-found: error
 
   android:
-    name: Android (APK)
+    name: Android (split APKs, AAB)
     needs: version
     runs-on: ubuntu-24.04
     steps:
@@ -225,22 +225,50 @@ jobs:
           storeFile=$GITHUB_WORKSPACE/android/upload-keystore.jks
           EOF
 
+      # One APK per ABI instead of the fat one: the same app at roughly a third
+      # of the download. The AAB is what Play takes; it splits by ABI, screen
+      # density and language on the store side.
       - name: Build
         run: |
           flutter pub get
-          flutter build apk --release
+          flutter build apk --release --split-per-abi
+          flutter build appbundle --release
 
       - name: Collect
         run: |
           version=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml | head -1)
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-release.apk "dist/Photo2PDF-$version-android.apk"
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            cp "build/app/outputs/flutter-apk/app-$abi-release.apk" \
+              "dist/Photo2PDF-$version-android-$abi.apk"
+          done
+          cp build/app/outputs/bundle/release/app-release.aab \
+            "dist/Photo2PDF-$version-android.aab"
+          ls -l dist
 
-      - name: Check the APK signature
+      # The AAB is a signed zip rather than an APK, so jarsigner checks it;
+      # apksigner is for the split APKs the user sideloads.
+      - name: Check the signatures
         run: |
           sdk=${ANDROID_HOME:-$ANDROID_SDK_ROOT}
           apksigner=$(find "$sdk/build-tools" -name apksigner | sort | tail -1)
-          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk
+          for apk in dist/*.apk; do
+            echo "$apk"
+            "$apksigner" verify --print-certs "$apk"
+          done
+          # -strict turns harmless AAB warnings into failures, and a plain
+          # jarsigner run exits 0 even for an unsigned jar, so look for the
+          # success line itself. Its warnings are long, so only show them on
+          # failure.
+          out=$(jarsigner -verify dist/*.aab 2>&1) || true
+          case "$out" in
+            *"jar verified"*) echo "the AAB is signed" ;;
+            *)
+              printf '%s\n' "$out"
+              echo "::error::the AAB is not signed"
+              exit 1
+              ;;
+          esac
 
       - uses: actions/upload-artifact@v6
         with:

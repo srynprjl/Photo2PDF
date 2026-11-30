@@ -92,7 +92,8 @@ The PDF engine ships its own binaries, so there is nothing extra to install.
 ```bash
 flutter pub get
 flutter run                     # on the connected device or desktop
-flutter build apk --release     # Android APK
+flutter build apk --release --split-per-abi   # Android APKs, one per ABI
+flutter build appbundle --release             # Android AAB, for Play
 flutter build linux --release   # Linux bundle
 ```
 
@@ -113,7 +114,8 @@ CI on a `v*` tag and attached to the GitHub release.
 |---|---|---|
 | `flutter build windows --release` | CI zips `build/windows/x64/runner/Release/` as `Photo2PDF-<version>-windows-x64.zip` | the `.exe` with its DLLs and `data/`; unpack and run |
 | `flutter build macos --release` | CI zips `build/macos/Build/Products/Release/photo2pdf.app` as `Photo2PDF-<version>-macos.zip` | drag the `.app` into Applications |
-| `flutter build apk --release` | `build/app/outputs/flutter-apk/app-release.apk`; CI ships it as `Photo2PDF-<version>-android.apk` | sideload or upload to Play; signed with `android/key.properties` when that file exists |
+| `flutter build apk --release --split-per-abi` | `build/app/outputs/flutter-apk/app-<abi>-release.apk`; CI ships `Photo2PDF-<version>-android-<abi>.apk` for `armeabi-v7a`, `arm64-v8a` and `x86_64` | sideload the one matching the device; each carries a single ABI's libraries instead of all three |
+| `flutter build appbundle --release` | `build/app/outputs/bundle/release/app-release.aab`; CI ships `Photo2PDF-<version>-android.aab` | upload to Play, which splits it by ABI, density and language; signed with `android/key.properties` when that file exists |
 | `packaging/linux/build-tarball.sh` | `dist/photo2pdf-<version>-linux-x86_64.tar.gz` | nothing: unpack anywhere and run `./photo2pdf` |
 | `packaging/linux/build-deb.sh` | `dist/photo2pdf_<version>_amd64.deb` | `/opt/photo2pdf`, a `/usr/bin/photo2pdf` symlink, the desktop entry and the hicolor icons |
 | `packaging/linux/build-rpm.sh` | `dist/photo2pdf-<version>-<release>.x86_64.rpm` | the same layout, through `rpmbuild` |
