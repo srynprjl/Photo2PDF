@@ -20,7 +20,7 @@ jobs:
     name: Version check
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Tag, pubspec.yaml and PKGBUILD must agree
         env:
@@ -33,9 +33,9 @@ jobs:
     needs: version
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -68,7 +68,7 @@ jobs:
           APPIMAGETOOL=/tmp/appimagetool APPIMAGE_EXTRACT_AND_RUN=1 \
             ./packaging/linux/build-appimage.sh
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: linux-dist
           path: dist/*
@@ -79,9 +79,9 @@ jobs:
     runs-on: ubuntu-24.04
     needs: linux
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: linux-dist
           path: dist
@@ -107,7 +107,7 @@ jobs:
             makepkg -f --nodeps --nocheck
           cp "$build"/*.pkg.tar.zst dist/
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: arch-dist
           path: dist/*.pkg.tar.zst
@@ -118,9 +118,9 @@ jobs:
     needs: version
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -140,7 +140,7 @@ jobs:
           Compress-Archive -Path build/windows/x64/runner/Release/*, LICENSE `
             -DestinationPath "dist/Photo2PDF-$version-windows-x64.zip"
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: windows-dist
           path: dist/*
@@ -151,9 +151,9 @@ jobs:
     needs: version
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -178,7 +178,7 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent "$stage" \
             "dist/Photo2PDF-$version-macos.zip"
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: macos-dist
           path: dist/*
@@ -189,14 +189,14 @@ jobs:
     needs: version
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -228,11 +228,20 @@ jobs:
       # One APK per ABI instead of the fat one: the same app at roughly a third
       # of the download. The AAB is what Play takes; it splits by ABI, screen
       # density and language on the store side.
-      - name: Build
+      - name: Build the APKs
         run: |
           flutter pub get
           flutter build apk --release --split-per-abi
-          flutter build appbundle --release
+
+      # `flutter build appbundle` finishes by looking for libflutter.so.sym and
+      # libapp.so.sym inside the bundle and fails when it cannot find them —
+      # which is exactly what turning debug symbols off does, so the symbol-free
+      # bundle has to come from Gradle. It is the same task Flutter runs, and it
+      # writes the same file; the Flutter build above has already written
+      # local.properties, so Gradle finds the SDK.
+      - name: Build the AAB
+        working-directory: android
+        run: ./gradlew bundleRelease
 
       - name: Collect
         run: |
@@ -270,7 +279,7 @@ jobs:
               ;;
           esac
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: android-dist
           path: dist/*
@@ -281,8 +290,13 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/')
     needs: [linux, arch, windows, macos, android]
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      # For the build provenance attestation below.
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           pattern: '*-dist'
           path: dist
@@ -294,7 +308,17 @@ jobs:
           sha256sum * > SHA256SUMS
           cat SHA256SUMS
 
-      - uses: softprops/action-gh-release@v3
+      # Every action above is pinned to a commit, so a moved tag cannot change
+      # what runs here. This step goes one further: it signs a statement that
+      # these exact files came out of this workflow, which anyone can check with
+      # `gh attestation verify <file> -R srynprjl/Photo2PDF` and which does not
+      # depend on the SHA256SUMS file that travels beside them.
+      - name: Prove where the packages came from
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        with:
+          subject-path: 'dist/*'
+
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
         with:
           files: |
             dist/*

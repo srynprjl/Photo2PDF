@@ -8,6 +8,7 @@ class ImageCard extends StatelessWidget {
     required this.image,
     required this.position,
     this.onRemove,
+    this.onRotate,
     super.key,
   });
 
@@ -17,6 +18,10 @@ class ImageCard extends StatelessWidget {
   final int position;
 
   final VoidCallback? onRemove;
+
+  /// Turns the photo a quarter turn, so a sideways shot can be fixed without
+  /// another app.
+  final VoidCallback? onRotate;
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +73,14 @@ class ImageCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               IconButton(
+                tooltip: 'Rotate',
+                visualDensity: VisualDensity.compact,
+                onPressed: onRotate,
+                icon: const Icon(Icons.rotate_right),
+              ),
+              IconButton(
                 tooltip: 'Remove',
+                visualDensity: VisualDensity.compact,
                 onPressed: onRemove,
                 icon: const Icon(Icons.close),
               ),

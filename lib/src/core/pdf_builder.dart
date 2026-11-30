@@ -9,11 +9,12 @@ import '../models/selected_image.dart';
 import 'pdf_encryption.dart';
 
 /// How the page is sized for each image.
-enum PageSizeMode { a4, letter, fitImage }
+enum PageSizeMode { a4, a5, letter, fitImage }
 
 extension PageSizeModeLabels on PageSizeMode {
   String get label => switch (this) {
     PageSizeMode.a4 => 'A4',
+    PageSizeMode.a5 => 'A5',
     PageSizeMode.letter => 'Letter',
     PageSizeMode.fitImage => 'As-is',
   };
@@ -213,9 +214,14 @@ PdfPageFormat _pageFormatFor(SelectedImage image, PdfOptions options) {
     );
   }
 
-  final PdfPageFormat base = options.pageSize == PageSizeMode.a4
-      ? PdfPageFormat.a4
-      : PdfPageFormat.letter;
+  final PdfPageFormat base = switch (options.pageSize) {
+    PageSizeMode.a4 => PdfPageFormat.a4,
+    PageSizeMode.a5 => PdfPageFormat.a5,
+    PageSizeMode.letter => PdfPageFormat.letter,
+    // Photo-sized pages returned above; named so a new size cannot be
+    // forgotten here without the compiler saying so.
+    PageSizeMode.fitImage => PdfPageFormat.a4,
+  };
 
   // Auto turns the page on its side when the photo is landscape, so it fills
   // more of the sheet instead of leaving two large white bands.

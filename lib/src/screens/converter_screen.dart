@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/pdf_builder.dart';
 import '../models/selected_image.dart';
@@ -12,11 +13,13 @@ import '../services/pdf_saver.dart';
 import '../services/pdf_worker.dart';
 import '../services/save_location.dart';
 import '../services/settings_store.dart';
+import '../services/update_check.dart';
 import '../widgets/draft_banner.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/image_card.dart';
 import '../widgets/notices.dart';
 import '../widgets/output_panel.dart';
+import '../widgets/update_banner.dart';
 import 'camera_screen.dart';
 import 'settings_screen.dart';
 
@@ -64,6 +67,9 @@ class _ConverterScreenState extends State<ConverterScreen> {
   /// What the last visit left behind, waiting for a yes or a no.
   List<SelectedImage>? _draft;
 
+  /// Set when GitHub has a newer release than this build.
+  AppRelease? _release;
+
   /// Never persisted: a PDF password should not sit in the app's preferences.
   String? _password;
 
@@ -76,6 +82,43 @@ class _ConverterScreenState extends State<ConverterScreen> {
     super.initState();
     _restoreSettings();
     _restoreDraft();
+    _checkForUpdate();
+  }
+
+  /// Asks GitHub for the latest release, once, in the background. The banner is
+  /// a courtesy: offline, rate-limited and "no releases yet" all look the
+  /// same here, which is nothing at all.
+  Future<void> _checkForUpdate() async {
+    final AppRelease? release = await UpdateCheck.instance.check();
+    if (!mounted || release == null) return;
+    final String? dismissed = await SettingsStore.instance
+        .loadDismissedUpdate();
+    if (!mounted || dismissed == release.version) return;
+    setState(() => _release = release);
+  }
+
+  void _dismissUpdate() {
+    final AppRelease? release = _release;
+    setState(() => _release = null);
+    if (release != null) {
+      SettingsStore.instance.saveDismissedUpdate(release.version);
+    }
+  }
+
+  Future<void> _openRelease() async {
+    final AppRelease? release = _release;
+    if (release == null) return;
+    try {
+      final bool opened = await launchUrl(
+        Uri.parse(release.url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened) {
+        _notify('Could not open ${release.url}', isError: true);
+      }
+    } catch (error) {
+      _notify('Could not open the release page: $error', isError: true);
+    }
   }
 
   /// The photo list lives on disk between runs, so a long selection is not
@@ -326,22 +369,33 @@ class _ConverterScreenState extends State<ConverterScreen> {
           )
         : _buildPhotoList(context);
 
+    final AppRelease? release = _release;
     final List<SelectedImage>? draft = _draft;
-    if (draft == null) {
+    if (release == null && draft == null) {
       return area;
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
-          child: DraftBanner(
-            photos: draft,
-            onContinue: _continueDraft,
-            onDiscard: _discardDraft,
+        if (release != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+            child: UpdateBanner(
+              release: release,
+              onOpen: _openRelease,
+              onDismiss: _dismissUpdate,
+            ),
           ),
-        ),
+        if (draft != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+            child: DraftBanner(
+              photos: draft,
+              onContinue: _continueDraft,
+              onDiscard: _discardDraft,
+            ),
+          ),
         Expanded(child: area),
       ],
     );
@@ -390,6 +444,7 @@ class _ConverterScreenState extends State<ConverterScreen> {
                 image: image,
                 position: index + 1,
                 onRemove: _busy ? null : () => _remove(image.id),
+                onRotate: _busy ? null : () => _rotate(image),
               );
             },
           ),
@@ -513,6 +568,27 @@ class _ConverterScreenState extends State<ConverterScreen> {
           _progress = null;
         });
       }
+    }
+  }
+
+  /// Turns one photo a quarter turn, in place in the list.
+  ///
+  /// The row is found by id after the turn, not by index: the isolate runs long
+  /// enough for a drag to have moved it.
+  Future<void> _rotate(SelectedImage image) async {
+    if (_busy) return;
+    try {
+      final SelectedImage turned = await ImagePickerService.instance
+          .rotateQuarterTurn(image);
+      if (!mounted) return;
+      final int index = _images.indexWhere(
+        (SelectedImage item) => item.id == turned.id,
+      );
+      if (index < 0) return;
+      setState(() => _images[index] = turned);
+      _persist();
+    } catch (error) {
+      _notify('Could not rotate the photo: $error', isError: true);
     }
   }
 

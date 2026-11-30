@@ -57,6 +57,21 @@ android {
 
     buildTypes {
         release {
+            // R8 removes the code nothing reaches and shrinking drops the
+            // resources no code names: the app is mostly the PDF engine and the
+            // camera, and most of the rest of a Flutter APK is dead weight.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            // Flutter asks for the native symbol tables by default; they are a
+            // big part of the AAB and Play only needs them when they are
+            // uploaded separately.
+            ndk {
+                debugSymbolLevel = "none"
+            }
             if (hasReleaseKeystore) {
                 signingConfig = signingConfigs.getByName("release")
             } else {

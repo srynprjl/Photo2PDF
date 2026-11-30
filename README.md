@@ -21,7 +21,7 @@ vanishing.
   camera icon in the top bar), so a page can be shot without leaving the app. A
   preview with a shutter, each tap adds a shot, and they all arrive together on
   **Done**; back keeps what you shot. Nothing leaves the device.
-- Page size **As-is**, **A4** or **Letter**. **As-is** is the default: the page
+- Page size **As-is**, **A4**, **A5** or **Letter**. **As-is** is the default: the page
   is the photo's own shape, edge to edge, with no margin and no cropping, and
   the photo is embedded as it was taken. Orientation **Auto**, **Vertical** or
   **Horizontal** applies to the fixed sizes.
@@ -41,7 +41,11 @@ vanishing.
 - Optional **password** (RC4 128-bit, the standard security handler), so the
   document asks for it in any reader: `qpdf --show-encryption` reports RC4
   128-bit on a PDF made here, and the wrong password is refused.
-- EXIF orientation is applied, so phone photos are never sideways.
+- EXIF orientation is applied, so phone photos are never sideways, and any
+  photo can be turned a quarter turn from its row in the list (**Rotate**) when
+  the camera got it wrong. The turn happens on the pixels in a background
+  isolate, so the thumbnail, the page shape and the PDF all agree; drag the
+  rows to reorder, tap ✕ to remove.
 - The output name is suggested from the photos and the time, and is made unique
   (`scan (2).pdf`) rather than overwriting.
 - The PDF is built on a background isolate, so the window keeps scrolling and
@@ -86,6 +90,11 @@ Settings — save folder, gallery vs. file browser vs. camera for picking, page
 size, orientation, fit/fill, margin, compression — are remembered between
 launches.
 
+**Update check** — on launch the app asks GitHub for the latest release and
+shows one dismissible line when a newer one exists, with a button to its
+release page. **Not now** keeps it quiet for that version. It is the only
+network request the app makes (see [Privacy](#privacy)).
+
 ## Build and run
 
 Requires Flutter 3.50 or newer. For Android you also need the Android SDK; for
@@ -104,7 +113,7 @@ Checks:
 
 ```bash
 flutter analyze                 # no issues
-flutter test                    # 78 tests
+flutter test                    # 87 tests
 ```
 
 ## Packaging and releases
@@ -118,7 +127,7 @@ CI on a `v*` tag and attached to the GitHub release.
 | `flutter build windows --release` | CI zips `build/windows/x64/runner/Release/` as `Photo2PDF-<version>-windows-x64.zip` | the `.exe` with its DLLs and `data/`; unpack and run |
 | `flutter build macos --release` | CI zips `build/macos/Build/Products/Release/photo2pdf.app` as `Photo2PDF-<version>-macos.zip` | drag the `.app` into Applications |
 | `flutter build apk --release --split-per-abi` | `build/app/outputs/flutter-apk/app-<abi>-release.apk`; CI ships `Photo2PDF-<version>-android-<abi>.apk` for `armeabi-v7a`, `arm64-v8a` and `x86_64` | sideload the one matching the device; each carries a single ABI's libraries instead of all three |
-| `flutter build appbundle --release` | `build/app/outputs/bundle/release/app-release.aab`; CI ships `Photo2PDF-<version>-android.aab` | upload to Play, which splits it by ABI, density and language; signed with `android/key.properties` when that file exists |
+| `cd android && ./gradlew bundleRelease` | `build/app/outputs/bundle/release/app-release.aab`; CI ships `Photo2PDF-<version>-android.aab` | upload to Play, which splits it by ABI, density and language; signed with `android/key.properties` when that file exists. `flutter build appbundle` builds the same thing, but then fails its own check for the native symbol tables this build deliberately drops (see below), so Gradle runs the task directly |
 | `packaging/linux/build-tarball.sh` | `dist/photo2pdf-<version>-linux-x86_64.tar.gz` | nothing: unpack anywhere and run `./photo2pdf` |
 | `packaging/linux/build-deb.sh` | `dist/photo2pdf_<version>_amd64.deb` | `/opt/photo2pdf`, a `/usr/bin/photo2pdf` symlink, the desktop entry and the hicolor icons |
 | `packaging/linux/build-rpm.sh` | `dist/photo2pdf-<version>-<release>.x86_64.rpm` | the same layout, through `rpmbuild` |
@@ -166,6 +175,24 @@ when the tag, the `pubspec.yaml` version and the Arch recipe's `pkgver` disagree
 files, which is what you want on a branch. File names take their version from
 `pubspec.yaml`, so that is the one to bump first; the PKGBUILD has to match
 because its recipe looks for a tarball with exactly that name.
+
+Android release builds are minified and shrunk by R8
+(`android/app/proguard-rules.pro` holds the keep rules — `io.flutter` and the
+plugins are reached by name from native code) and carry no native debug symbol
+tables (`debugSymbolLevel = "none"`), which in the AAB was the largest single
+thing in it: 65 MB became 41 MB. The price is that Play has nothing to
+symbolicate a native crash with; set `debugSymbolLevel` to `"symbol_table"` for
+a build that needs it, and the tables come back with the size. The per-ABI APKs
+barely move either way, because almost all of one is the Dart snapshot and the
+PDF engine rather than DEX.
+
+Every action in the workflow is pinned to a commit SHA, so a moved tag cannot
+change what a release runs. The `release` job also uses
+`actions/attest-build-provenance` to sign a statement that the files came out of
+that run; anyone can check a download with
+`gh attestation verify <file> -R srynprjl/Photo2PDF`, which does not rely on the
+`SHA256SUMS` file sitting next to it. The attestation needs the repository to be
+public — on a private one, drop that step.
 
 Android release builds are signed from `android/key.properties` (gitignored;
 template in `android/key.properties.example`). In CI it is written from the
@@ -223,8 +250,14 @@ the part that used to cost a quarter of a second per A4 page on the UI isolate
 
 ## Privacy
 
-No network calls, no accounts, no analytics. Photos are read only when you pick
-them and written only where you ask.
+No accounts, no analytics, and photos are read only when you pick them and
+written only where you ask.
+
+The one request the app makes is the update check: an unauthenticated `GET` to
+`https://api.github.com/repos/srynprjl/Photo2PDF/releases/latest`, with no
+parameters, no identifiers and nothing from your photo list. It can fail
+(offline, rate limited) without any effect beyond no banner. Turning the phone's
+network off silences it entirely.
 
 ## License
 

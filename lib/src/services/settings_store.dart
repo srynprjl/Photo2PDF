@@ -50,6 +50,7 @@ class SettingsStore {
   static const String _saveFolderKey = 'saveFolder';
   static const String _photoSourceKey = 'photoSource';
   static const String _askSaveKey = 'askWhereToSave';
+  static const String _dismissedUpdateKey = 'dismissedUpdate';
 
   /// Names stored on disk can outlive an enum, so an unknown one falls back to
   /// the default instead of throwing.
@@ -130,6 +131,26 @@ class SettingsStore {
       await prefs.setString(_photoSourceKey, source.name);
     } on Exception {
       // Best effort: the gallery stays the fallback for this session.
+    }
+  }
+
+  /// The release the user has already been told about, so the update banner
+  /// does not come back every launch.
+  Future<String?> loadDismissedUpdate() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_dismissedUpdateKey);
+    } on Exception {
+      return null;
+    }
+  }
+
+  Future<void> saveDismissedUpdate(String version) async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_dismissedUpdateKey, version);
+    } on Exception {
+      // Best effort: the banner reappearing is a small annoyance, not a bug.
     }
   }
 

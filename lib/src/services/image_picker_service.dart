@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show compute;
 
 import '../core/photo_info.dart';
 import '../core/photo_normalizer.dart';
@@ -156,6 +157,29 @@ class ImagePickerService {
       bytes: bytes,
       width: width,
       height: height,
+    );
+  }
+
+  /// Turns a photo a quarter turn clockwise.
+  ///
+  /// The pixels are re-encoded in a background isolate, so a 12 MP shot does
+  /// not freeze the list while it turns, and the result keeps the same id so
+  /// the row stays where it is in the reorderable list.
+  Future<SelectedImage> rotateQuarterTurn(SelectedImage image) async {
+    final Uint8List bytes = await compute(
+      rotateQuarterTurnBytes,
+      image.bytes,
+    );
+    final PhotoInfo? info = readPhotoInfo(bytes);
+    if (info == null) {
+      return image;
+    }
+    return SelectedImage(
+      id: image.id,
+      name: image.name,
+      bytes: bytes,
+      width: info.width,
+      height: info.height,
     );
   }
 

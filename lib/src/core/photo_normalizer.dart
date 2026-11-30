@@ -32,3 +32,29 @@ Uint8List bakeJpegOrientation(Uint8List bytes) {
   baked.exif = img.ExifData();
   return img.encodeJpg(baked, quality: 92);
 }
+
+/// Turns a photo a quarter turn clockwise, keeping its format.
+///
+/// JPEG comes back as JPEG and PNG as PNG, so a turned photo still goes into
+/// the PDF on the same path as an untouched one. Anything else (WebP, HEIC,
+/// BMP...) comes back as JPEG, which the PDF writer embeds without another
+/// pass. A buffer that cannot be decoded is returned unchanged.
+Uint8List rotateQuarterTurnBytes(Uint8List bytes) {
+  final img.Image? decoded = img.decodeImage(bytes);
+  if (decoded == null) {
+    return bytes;
+  }
+
+  final img.Image turned = img.copyRotate(decoded, angle: 90);
+  if (_isPng(bytes)) {
+    return img.encodePng(turned);
+  }
+  return img.encodeJpg(turned, quality: 92);
+}
+
+bool _isPng(Uint8List bytes) =>
+    bytes.length > 8 &&
+    bytes[0] == 0x89 &&
+    bytes[1] == 0x50 &&
+    bytes[2] == 0x4E &&
+    bytes[3] == 0x47;
