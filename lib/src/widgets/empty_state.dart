@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 class EmptyState extends StatelessWidget {
-  const EmptyState({required this.onAddImages, super.key});
+  const EmptyState({required this.onAddImages, this.onTakePhoto, super.key});
 
   final VoidCallback? onAddImages;
+
+  /// Null on desktop, where there is no camera to open.
+  final VoidCallback? onTakePhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +55,14 @@ class EmptyState extends StatelessWidget {
                 icon: const Icon(Icons.add_photo_alternate_outlined),
                 label: const Text('Add photos'),
               ),
+              if (onTakePhoto != null) ...<Widget>[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: onTakePhoto,
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  label: const Text('Take a photo'),
+                ),
+              ],
             ],
           ),
         ),

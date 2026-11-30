@@ -26,6 +26,7 @@ class OutputPanel extends StatelessWidget {
     required this.onRemovePassword,
     required this.onCreate,
     required this.onAddPhotos,
+    this.onTakePhoto,
     super.key,
   });
 
@@ -57,6 +58,9 @@ class OutputPanel extends StatelessWidget {
   final VoidCallback onRemovePassword;
   final VoidCallback onCreate;
   final VoidCallback onAddPhotos;
+
+  /// Only given on a phone, where the camera can actually be started.
+  final VoidCallback? onTakePhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -260,6 +264,14 @@ class OutputPanel extends StatelessWidget {
             icon: const Icon(Icons.add_photo_alternate_outlined),
             label: const Text('Add photos'),
           ),
+          if (onTakePhoto != null) ...<Widget>[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: busy ? null : onTakePhoto,
+              icon: const Icon(Icons.photo_camera_outlined),
+              label: const Text('Take photo'),
+            ),
+          ],
         ],
       ),
     );

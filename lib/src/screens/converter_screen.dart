@@ -34,9 +34,12 @@ class ConverterScreen extends StatefulWidget {
 class _ConverterScreenState extends State<ConverterScreen> {
   final List<SelectedImage> _images = <SelectedImage>[];
 
+  // Photos land in the PDF as they came out of the camera roll: a page the
+  // shape of the photo, edge to edge. A4 and Letter are there for anyone who
+  // wants a sheet with a border instead.
   PdfSettings _settings = const PdfSettings(
-    pageSize: PageSizeMode.a4,
-    marginMm: 10,
+    pageSize: PageSizeMode.fitImage,
+    marginMm: 0,
   );
   PhotoSource _photoSource = PhotoSource.gallery;
   SaveLocation _saveLocation = const SaveLocation();
@@ -53,6 +56,10 @@ class _ConverterScreenState extends State<ConverterScreen> {
 
   static final bool _isDesktop =
       Platform.isLinux || Platform.isWindows || Platform.isMacOS;
+
+  /// The camera plugin only covers phones, so the buttons stay hidden on
+  /// desktop rather than opening a screen that cannot show a preview.
+  static final bool _canTakePhotos = Platform.isAndroid || Platform.isIOS;
 
   /// What the last visit left behind, waiting for a yes or a no.
   List<SelectedImage>? _draft;
@@ -207,6 +214,12 @@ class _ConverterScreenState extends State<ConverterScreen> {
       appBar: AppBar(
         title: const Text('Photo2PDF'),
         actions: <Widget>[
+          if (_canTakePhotos)
+            IconButton(
+              tooltip: 'Take a photo',
+              onPressed: _busy ? null : _takePhotos,
+              icon: const Icon(Icons.photo_camera_outlined),
+            ),
           if (_images.isNotEmpty)
             IconButton(
               tooltip: 'Clear all photos',
@@ -239,6 +252,7 @@ class _ConverterScreenState extends State<ConverterScreen> {
               onRemovePassword: () => setState(() => _password = null),
               onCreate: _createPdf,
               onAddPhotos: _addImages,
+              onTakePhoto: _canTakePhotos ? _takePhotos : null,
             );
 
             if (constraints.maxWidth >= 840) {
@@ -306,7 +320,10 @@ class _ConverterScreenState extends State<ConverterScreen> {
 
   Widget _buildImageArea(BuildContext context) {
     final Widget area = _images.isEmpty
-        ? EmptyState(onAddImages: _busy ? null : _addImages)
+        ? EmptyState(
+            onAddImages: _busy ? null : _addImages,
+            onTakePhoto: _canTakePhotos ? _takePhotos : null,
+          )
         : _buildPhotoList(context);
 
     final List<SelectedImage>? draft = _draft;
@@ -399,6 +416,20 @@ class _ConverterScreenState extends State<ConverterScreen> {
       _ingest(await ImagePickerService.instance.pick(source: _photoSource));
     } catch (error) {
       _notify('Could not open the images: $error', isError: true);
+    }
+  }
+
+  /// The camera in the app itself, one page after another. The shots go
+  /// through exactly the same path as picked files, so they are added as the
+  /// camera recorded them.
+  Future<void> _takePhotos() async {
+    if (_busy) return;
+    try {
+      final List<Uint8List> shots = await CameraScreen.open(context);
+      if (!mounted || shots.isEmpty) return;
+      _ingest(await ImagePickerService.instance.addCaptures(shots));
+    } catch (error) {
+      _notify('Could not open the camera: $error', isError: true);
     }
   }
 

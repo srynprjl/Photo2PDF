@@ -15,7 +15,7 @@ extension PageSizeModeLabels on PageSizeMode {
   String get label => switch (this) {
     PageSizeMode.a4 => 'A4',
     PageSizeMode.letter => 'Letter',
-    PageSizeMode.fitImage => 'Fit image',
+    PageSizeMode.fitImage => 'As-is',
   };
 }
 
@@ -132,8 +132,10 @@ Future<Uint8List> buildPdf(
   }
 
   final pw.Document document = pw.Document();
-  final bool marginIsDisabled = options.pageSize == PageSizeMode.fitImage;
-  final pw.EdgeInsets margin = marginIsDisabled
+  // A page cut to the photo runs edge to edge and the photo has the page's
+  // own shape, so neither the margin nor the fill/crop choice applies to it.
+  final bool photoPage = options.pageSize == PageSizeMode.fitImage;
+  final pw.EdgeInsets margin = photoPage
       ? pw.EdgeInsets.zero
       : pw.EdgeInsets.all(options.marginMm * PdfPageFormat.mm);
 
@@ -155,7 +157,7 @@ Future<Uint8List> buildPdf(
         build: (pw.Context context) => pw.Center(
           child: pw.Image(
             pw.MemoryImage(bytes, dpi: isJpegBytes(bytes) ? null : _rasterDpi),
-            fit: options.imageFit.fillsPage
+            fit: options.imageFit.fillsPage && !photoPage
                 ? pw.BoxFit.cover
                 : pw.BoxFit.contain,
           ),

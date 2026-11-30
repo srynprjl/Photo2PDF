@@ -17,18 +17,21 @@ held over it, and unsupported files are named back to you instead of silently
 vanishing.
 
 - Any format the system can decode: JPEG, PNG, WebP, BMP, HEIC, TIFF, GIF.
-- **Camera** on a phone: a preview with a shutter, so pages can be shot as you
-  go. Each tap adds a shot and they all arrive together on **Done**; back keeps
-  what you shot. Nothing leaves the device.
-- Page size **A4**, **Letter**, or **Fit image** (the page takes the photo's own
-  shape); orientation **Auto**, **Vertical** or **Horizontal**.
+- **Camera** on a phone, one tap from the main screen (**Take a photo**, or the
+  camera icon in the top bar), so a page can be shot without leaving the app. A
+  preview with a shutter, each tap adds a shot, and they all arrive together on
+  **Done**; back keeps what you shot. Nothing leaves the device.
+- Page size **As-is**, **A4** or **Letter**. **As-is** is the default: the page
+  is the photo's own shape, edge to edge, with no margin and no cropping, and
+  the photo is embedded as it was taken. Orientation **Auto**, **Vertical** or
+  **Horizontal** applies to the fixed sizes.
 - **Fit** or **Fill**: fit keeps the whole photo and leaves white bands where
   the shapes disagree; fill scales it up until it covers the page and crops the
   edges. Only the fixed page sizes have bands to remove.
 - Margin slider from 0 to 30 mm, with the exact value in millimetres beside
   it, and a line under the choices where one has a consequence: **Fill** says
-  it crops the edges so the photo covers the page, **Fit image** says the
-  margin and orientation are not used. The suggested file name and the folder
+  it crops the edges so the photo covers the page, **As-is** says the margin
+  and orientation are not used. The suggested file name and the folder
   it will be saved to sit above the buttons, so both are known before **Create
   PDF** is pressed.
 - Compression: **Original** keeps a JPEG byte for byte and only rewrites other

@@ -34,7 +34,8 @@ class ImageCard extends StatelessWidget {
               height: 56,
               child: Image.memory(
                 image.bytes,
-                fit: BoxFit.cover,
+                // Shown whole: the thumbnail is the photo, not a crop of it.
+                fit: BoxFit.contain,
                 cacheWidth: 168,
                 gaplessPlayback: true,
                 errorBuilder: (
