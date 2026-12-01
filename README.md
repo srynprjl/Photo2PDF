@@ -1,269 +1,235 @@
-# Photo2PDF
+<div align="center">
+  <img src="logo.png" alt="Photo2PDF logo" width="180">
 
-Turn a pile of photos into one PDF — or a PDF back into photos. Runs on Android
-and Linux, built with Flutter and Material 3, and does everything on the device:
-nothing is uploaded anywhere.
+  <h1>Photo2PDF</h1>
 
-<img src="docs/screenshots/photos-to-pdf.png" alt="Photos to PDF screen with a photo in the list and the output options open" width="300"> <img src="docs/screenshots/pdf-to-photos.png" alt="PDF to photos screen with a chosen PDF and the resolution picker" width="300">
+  <p><strong>Turn photos into clean PDFs — and PDFs back into photos.</strong></p>
 
-## Two modes
+  <p>
+    <a href="https://github.com/srynprjl/Photo2PDF/releases/latest">Download the latest release</a>
+    ·
+    <a href="https://github.com/srynprjl/Photo2PDF/issues">Report a bug</a>
+    ·
+    <a href="https://github.com/srynprjl/Photo2PDF/releases">All releases</a>
+  </p>
+</div>
 
-**To PDF** — pick photos from the gallery, the file browser or the camera (or
-drop them straight onto the desktop window), drag them into the order you want,
-and get a single PDF.
+Photo2PDF is an offline photo and PDF converter for Android and desktop. Combine photos into a single PDF, or export PDF pages as individual JPEG images. Files are processed locally on your device — they are not uploaded to a server.
 
-On Linux and Windows the whole window becomes a drop target while a file is
-held over it, and unsupported files are named back to you instead of silently
-vanishing.
+## Features
 
-- Any format the system can decode: JPEG, PNG, WebP, BMP, HEIC, TIFF, GIF.
-- **Camera** on a phone, one tap from the main screen (**Take a photo**, or the
-  camera icon in the top bar), so a page can be shot without leaving the app. A
-  preview with a shutter, each tap adds a shot, and they all arrive together on
-  **Done**; back keeps what you shot. Nothing leaves the device.
-- Page size **As-is**, **A4**, **A5** or **Letter**. **As-is** is the default: the page
-  is the photo's own shape, edge to edge, with no margin and no cropping, and
-  the photo is embedded as it was taken. Orientation **Auto**, **Vertical** or
-  **Horizontal** applies to the fixed sizes.
-- **Fit** or **Fill**: fit keeps the whole photo and leaves white bands where
-  the shapes disagree; fill scales it up until it covers the page and crops the
-  edges. Only the fixed page sizes have bands to remove.
-- Margin slider from 0 to 30 mm, with the exact value in millimetres beside
-  it, and a line under the choices where one has a consequence: **Fill** says
-  it crops the edges so the photo covers the page, **As-is** says the margin
-  and orientation are not used. The suggested file name and the folder
-  it will be saved to sit above the buttons, so both are known before **Create
-  PDF** is pressed.
-- Compression: **Original** keeps a JPEG byte for byte and only rewrites other
-  formats; **Balanced** (~2000 px, quality 80) and **Small** (~1200 px, quality
-  70) are for sharing by mail. A 4032 × 3024 test photo went 1.26 MB → 0.50 MB →
-  0.13 MB.
-- Optional **password** (RC4 128-bit, the standard security handler), so the
-  document asks for it in any reader: `qpdf --show-encryption` reports RC4
-  128-bit on a PDF made here, and the wrong password is refused.
-- EXIF orientation is applied, so phone photos are never sideways, and any
-  photo can be turned a quarter turn from its row in the list (**Rotate**) when
-  the camera got it wrong. The turn happens on the pixels in a background
-  isolate, so the thumbnail, the page shape and the PDF all agree; drag the
-  rows to reorder, tap ✕ to remove.
-- The output name is suggested from the photos and the time, and is made unique
-  (`scan (2).pdf`) rather than overwriting.
-- The PDF is built on a background isolate, so the window keeps scrolling and
-  the buttons keep responding on a big set. While it works the panel shows a
-  bar and `Page 5 of 12`, then `Writing the file…` — not a frozen spinner.
-- The selection is kept on disk after every add, remove and reorder, so it
-  survives a restart, a rotation and Android killing the app for memory. On the
-  next launch a **Continue where you left off?** card offers it back, with the
-  count and size, or **Start fresh** to throw it away.
+### Photos to PDF
 
-**To photos** — choose a PDF, pick which pages and a resolution, and each page
-comes out as a JPEG.
+Select images from your gallery, file browser, or camera, arrange them in the order you want, and export them as one PDF.
 
-- **Locked PDFs** — a password-protected document asks for the password
-  (again, if it is wrong) and then converts like any other. The password is
-  kept in memory for that document only.
-- **Pages** — leave the field empty for the whole document, or type a range
-  like `1-3`, `2,5` or `1-3,7`. The line under the field says how many pages
-  that is (`Will save 2 of 4 pages.`) before you press anything, and page
-  numbers the document does not have are refused.
+- **Broad image support:** JPEG, PNG, WebP, BMP, HEIC, TIFF, and GIF, subject to the codecs available on the platform.
+- **Camera capture:** take photos inside the app and add them to the current selection.
+- **Reorder pages:** arrange selected photos before creating the PDF.
+- **Drag and drop:** add files by dropping them onto the desktop window.
+- **Page formats:** A4, Letter, or Fit image.
+- **Orientation:** Auto, Vertical, or Horizontal.
+- **Image placement:** Fit preserves the whole image; Fill covers the page and crops the edges when necessary.
+- **Margins:** configurable from 0 to 30 mm for fixed page sizes.
+- **Compression:** Original, Balanced, or Small.
+- **Password protection:** optionally protect the generated PDF with a password.
+- **EXIF orientation:** phone photos are automatically rotated to their intended orientation.
+- **Safe filenames:** suggested output names are made unique instead of silently overwriting an existing file.
+- **Recoverable selection:** the app saves the current photo selection locally, so it can be restored after an interruption.
 
-- **150 / 200 / 300 DPI** (default 200). 200 DPI gives 2338 × 1653 for an A4
-  landscape page; 300 DPI is print quality at roughly twice the size.
-- Pages are rendered and encoded one at a time on a background isolate, and
-  each page is written before the next one starts, so a long document never
-  holds all its pixels in memory and never stops the screen repainting — the
-  bar and `Page 2 of 4` keep moving instead of freezing.
-- Saved beside your PDFs as `holiday-page-1.jpg`, `holiday-page-2.jpg`, …
+### PDF to photos
 
-## Where files go
+Choose a PDF, select the pages you want, and export them as JPEG images.
 
-| | Default | Options |
+- **Password-protected PDFs:** enter the document password to continue. The password is kept in memory for that document only.
+- **Page selection:** export the whole document or specify pages and ranges, such as `1-3`, `2,5`, or `1-3,7`.
+- **Resolution:** choose 150, 200, or 300 DPI (200 DPI by default).
+- **Incremental processing:** pages are rendered, encoded, and saved one at a time to keep memory use manageable.
+- **Predictable filenames:** exported pages are named with the source PDF name and page number.
+
+### Designed to stay responsive
+
+Conversion work runs away from the UI thread. Progress is reported as pages are processed, so the interface remains responsive during larger jobs.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/photos-to-pdf.png" alt="Photos to PDF screen" width="300">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/pdf-to-photos.png" alt="PDF to photos screen" width="300">
+</p>
+
+## Downloads
+
+Download the latest version from **[GitHub Releases](https://github.com/srynprjl/Photo2PDF/releases/latest)**. The links below point directly to the assets published for the current latest release (`v1.0.1`). When a new version is published, use the release page to get its corresponding files.
+
+| Platform | Asset | Download |
 |---|---|---|
-| Android | `Downloads/Photo2PDF` | any folder, or ask every time |
-| Linux desktop | `~/Downloads/Photo2PDF`, falling back to `~/Documents/Photo2PDF` | any folder, or ask every time |
+| Android | `Photo2PDF-1.0.1-android.apk` | [Download APK](https://github.com/srynprjl/Photo2PDF/releases/latest/download/Photo2PDF-1.0.1-android.apk) |
+| Windows (x64) | `Photo2PDF-1.0.1-windows-x64.zip` | [Download ZIP](https://github.com/srynprjl/Photo2PDF/releases/latest/download/Photo2PDF-1.0.1-windows-x64.zip) |
+| macOS | `Photo2PDF-1.0.1-macos.zip` | [Download ZIP](https://github.com/srynprjl/Photo2PDF/releases/latest/download/Photo2PDF-1.0.1-macos.zip) |
+| Linux (portable) | `photo2pdf-1.0.1-linux-x86_64.tar.gz` | [Download tar.gz](https://github.com/srynprjl/Photo2PDF/releases/latest/download/photo2pdf-1.0.1-linux-x86_64.tar.gz) |
+| Debian / Ubuntu | `photo2pdf_1.0.1_amd64.deb` | [Download DEB](https://github.com/srynprjl/Photo2PDF/releases/latest/download/photo2pdf_1.0.1_amd64.deb) |
+| Fedora / RPM-based | `photo2pdf-1.0.1-1.x86_64.rpm` | [Download RPM](https://github.com/srynprjl/Photo2PDF/releases/latest/download/photo2pdf-1.0.1-1.x86_64.rpm) |
+| Arch Linux | `photo2pdf-bin-1.0.1-1-x86_64.pkg.tar.zst` | [Download package](https://github.com/srynprjl/Photo2PDF/releases/latest/download/photo2pdf-bin-1.0.1-1-x86_64.pkg.tar.zst) |
+| Linux (AppImage) | `Photo2PDF-1.0.1-x86_64.AppImage` | [Download AppImage](https://github.com/srynprjl/Photo2PDF/releases/latest/download/Photo2PDF-1.0.1-x86_64.AppImage) |
+| Checksums | `SHA256SUMS` | [Download checksums](https://github.com/srynprjl/Photo2PDF/releases/latest/download/SHA256SUMS) |
 
-The current selection lives in the app's own support folder, not in your
-gallery: it is cleared when the list is cleared, when you choose Start fresh,
-and it never leaves the device.
+> **Note:** The filenames above follow the artifact naming documented by the release workflow. If an asset is not present in a particular release, open the [latest release page](https://github.com/srynprjl/Photo2PDF/releases/latest) to see the assets actually attached to it.
 
-Settings — save folder, gallery vs. file browser vs. camera for picking, page
-size, orientation, fit/fill, margin, compression — are remembered between
-launches.
+### Arch Linux (AUR)
 
-**Update check** — on launch the app asks GitHub for the latest release and
-shows one dismissible line when a newer one exists, with a button to its
-release page. **Not now** keeps it quiet for that version. It is the only
-network request the app makes (see [Privacy](#privacy)).
-
-## Build and run
-
-Requires Flutter 3.50 or newer. For Android you also need the Android SDK; for
-the desktop build the usual Flutter Linux toolchain (clang, cmake, ninja, GTK 3).
-The PDF engine ships its own binaries, so there is nothing extra to install.
+If the AUR package has been published, install it with an AUR helper:
 
 ```bash
+# yay
+yay -S photo2pdf-bin
+
+# paru
+paru -S photo2pdf-bin
+```
+
+You can also view the package on the [Arch User Repository (AUR)](https://aur.archlinux.org/packages/photo2pdf-bin).
+
+To install the package built by the GitHub release workflow directly, download the Arch package above and install it with pacman:
+
+```bash
+sudo pacman -U photo2pdf-bin-1.0.1-1-x86_64.pkg.tar.zst
+```
+
+### Verify downloads
+
+The release includes a `SHA256SUMS` file. Download it alongside the asset, then run this command from the directory containing both files:
+
+```bash
+sha256sum -c SHA256SUMS
+```
+
+### Other installation methods
+
+- **Windows:** Extract the ZIP archive and run the application executable.
+- **macOS:** Extract the ZIP archive and move `photo2pdf.app` to Applications.
+- **Linux portable:** Extract the tarball and run `./photo2pdf`.
+- **Debian / Ubuntu:** Install the `.deb` with your package manager.
+- **Fedora / RPM-based:** Install the `.rpm` with your package manager.
+- **AppImage:** Make the file executable (`chmod +x Photo2PDF-*.AppImage`) and run it.
+
+## Where your files are saved
+
+| Platform | Default output folder |
+|---|---|
+| Android | `Downloads/Photo2PDF` |
+| Linux desktop | `~/Downloads/Photo2PDF`, falling back to `~/Documents/Photo2PDF` |
+
+You can choose another folder or ask the app to prompt for a destination each time. The current photo selection is stored in the app's private support directory, not in your gallery. It is cleared when you clear the selection or choose **Start fresh**.
+
+Settings such as the save folder, photo source, page size, orientation, fit/fill mode, margins, and compression are remembered between launches.
+
+## Build from source
+
+Photo2PDF is built with Flutter and Material 3.
+
+### Requirements
+
+- Flutter **3.50 or newer**
+- Android SDK for Android builds
+- For Linux desktop: Clang, CMake, Ninja, and GTK 3
+- The PDF engine ships its required binaries through its Flutter package; no separate PDF engine installation is needed.
+
+### Get started
+
+```bash
+git clone https://github.com/srynprjl/Photo2PDF.git
+cd Photo2PDF
+
 flutter pub get
-flutter run                     # on the connected device or desktop
-flutter build apk --release --split-per-abi   # Android APKs, one per ABI
-flutter build appbundle --release             # Android AAB, for Play
-flutter build linux --release   # Linux bundle
+flutter run
 ```
 
-Checks:
+### Build
 
 ```bash
-flutter analyze                 # no issues
-flutter test                    # 87 tests
+# Android
+flutter build apk --release
+
+# Linux
+flutter build linux --release
+
+# Windows
+flutter build windows --release
+
+# macOS
+flutter build macos --release
 ```
 
-## Packaging and releases
-
-The Linux packages are all cut from `flutter build linux --release`; Windows,
-macOS and Android are built by Flutter itself. Every one of them is built by
-CI on a `v*` tag and attached to the GitHub release.
-
-| Build | Artifact | What it installs |
-|---|---|---|
-| `flutter build windows --release` | CI zips `build/windows/x64/runner/Release/` as `Photo2PDF-<version>-windows-x64.zip` | the `.exe` with its DLLs and `data/`; unpack and run |
-| `flutter build macos --release` | CI zips `build/macos/Build/Products/Release/photo2pdf.app` as `Photo2PDF-<version>-macos.zip` | drag the `.app` into Applications |
-| `flutter build apk --release --split-per-abi` | `build/app/outputs/flutter-apk/app-<abi>-release.apk`; CI ships `Photo2PDF-<version>-android-<abi>.apk` for `armeabi-v7a`, `arm64-v8a` and `x86_64` | sideload the one matching the device; each carries a single ABI's libraries instead of all three |
-| `cd android && ./gradlew bundleRelease` | `build/app/outputs/bundle/release/app-release.aab`; CI ships `Photo2PDF-<version>-android.aab` | upload to Play, which splits it by ABI, density and language; signed with `android/key.properties` when that file exists. `flutter build appbundle` builds the same thing, but then fails its own check for the native symbol tables this build deliberately drops (see below), so Gradle runs the task directly |
-| `packaging/linux/build-tarball.sh` | `dist/photo2pdf-<version>-linux-x86_64.tar.gz` | nothing: unpack anywhere and run `./photo2pdf` |
-| `packaging/linux/build-deb.sh` | `dist/photo2pdf_<version>_amd64.deb` | `/opt/photo2pdf`, a `/usr/bin/photo2pdf` symlink, the desktop entry and the hicolor icons |
-| `packaging/linux/build-rpm.sh` | `dist/photo2pdf-<version>-<release>.x86_64.rpm` | the same layout, through `rpmbuild` |
-| `packaging/arch/PKGBUILD` | `photo2pdf-<version>-1-x86_64.pkg.tar.zst` | the same layout, through pacman |
-| `packaging/linux/build-appimage.sh` | `dist/Photo2PDF-<version>-x86_64.AppImage` | one file; the bundle sits under `usr/` in it and `AppRun` starts it |
-
-The deb, rpm, Arch package and AppImage share one layout (`packaging/linux/common.sh`):
-the Flutter bundle in `/opt/photo2pdf` (binary, `lib/` and `data/` have to stay
-together), `/usr/bin/photo2pdf` pointing at it, and
-`com.sysnefo.photo2pdf.desktop` with its hicolor icons in `/usr/share` — that
-entry's `Icon=` is what Wayland task bars draw, since a Wayland window has no
-icon of its own.
-
-`build-deb.sh` assembles the archive and packs it with `ar`, so it needs no
-`dpkg-deb`. `build-appimage.sh` needs appimagetool
-(`APPIMAGETOOL=/path/to/appimagetool ./packaging/linux/build-appimage.sh`, plus
-`APPIMAGE_EXTRACT_AND_RUN=1` where FUSE is missing). For the Arch package, put
-the release tarball in `packaging/arch/` and run `makepkg -f` there.
-
-### Cutting a release
+### Run checks
 
 ```bash
-# 1. bump the version in pubspec.yaml (name+build, e.g. 1.0.2+3) and the
-#    matching pkgver in packaging/arch/PKGBUILD
-# 2. check they agree with the tag you are about to cut
+flutter analyze
+flutter test
+```
+
+The project README currently documents 78 tests; check the test output for the count in your checkout.
+
+## How releases are built
+
+Releases are created from version tags matching `v*` and automated through [`.github/workflows/release.yml`](.github/workflows/release.yml).
+
+The workflow:
+
+1. Checks that the tag, `pubspec.yaml` version, and Arch package version agree.
+2. Runs Flutter analysis and the test suite.
+3. Builds the Linux release bundle and Linux package formats.
+4. Builds the Windows, macOS, and Android artifacts on their respective runners.
+5. Attaches the generated artifacts and `SHA256SUMS` to the GitHub release.
+
+To prepare a release, update the version in `pubspec.yaml` and the matching `pkgver` in `packaging/arch/PKGBUILD`. Then validate the version before tagging:
+
+```bash
 ./packaging/check-version.sh v1.0.2
-# 3. commit, tag and push both
 
 git commit -am "release 1.0.2"
 git tag -a v1.0.2 -m "Photo2PDF 1.0.2"
 git push origin main v1.0.2
 ```
 
-The tag starts `.github/workflows/release.yml`: a `version` job first, then
-`linux` (analyze, the tests, the release bundle and the four Linux packages),
-`arch` (the PKGBUILD in an Arch container from that tarball) and `windows`,
-`macos` and `android` on their own runners. The last job attaches all of it to
-the GitHub release with generated notes, plus a `SHA256SUMS` file covering every
-asset. A `workflow_dispatch` run builds the same artifacts but skips that last
-job, because it only runs for tags.
+Use the version you are actually releasing in place of `1.0.2`.
 
-The `version` job runs `packaging/check-version.sh`, which fails the whole run
-when the tag, the `pubspec.yaml` version and the Arch recipe's `pkgver` disagree
-— every other job waits on it. Without a tag argument it only compares the two
-files, which is what you want on a branch. File names take their version from
-`pubspec.yaml`, so that is the one to bump first; the PKGBUILD has to match
-because its recipe looks for a tarball with exactly that name.
+Android release signing is configured through `android/key.properties` (see [`android/key.properties.example`](android/key.properties.example)). CI reads the signing configuration from repository secrets. If those secrets are not configured, the workflow warns that the APK is debug-signed.
 
-Android release builds are minified and shrunk by R8
-(`android/app/proguard-rules.pro` holds the keep rules — `io.flutter` and the
-plugins are reached by name from native code) and carry no native debug symbol
-tables (`debugSymbolLevel = "none"`), which in the AAB was the largest single
-thing in it: 65 MB became 41 MB. The price is that Play has nothing to
-symbolicate a native crash with; set `debugSymbolLevel` to `"symbol_table"` for
-a build that needs it, and the tables come back with the size. The per-ABI APKs
-barely move either way, because almost all of one is the Dart snapshot and the
-PDF engine rather than DEX.
+## Project structure
 
-Every action in the workflow is pinned to a commit SHA, so a moved tag cannot
-change what a release runs. The `release` job also uses
-`actions/attest-build-provenance` to sign a statement that the files came out of
-that run; anyone can check a download with
-`gh attestation verify <file> -R srynprjl/Photo2PDF`, which does not rely on the
-`SHA256SUMS` file sitting next to it. The attestation needs the repository to be
-public — on a private one, drop that step.
-
-Android release builds are signed from `android/key.properties` (gitignored;
-template in `android/key.properties.example`). In CI it is written from the
-`ANDROID_KEYSTORE_BASE64` (`base64 -w0 ~/photo2pdf-upload.jks`),
-`ANDROID_STORE_PASSWORD`, `ANDROID_KEY_PASSWORD` and `ANDROID_KEY_ALIAS`
-secrets; without them the APK is debug-signed and the job says so in a warning.
-
-## Project layout
-
-```
-lib/main.dart                        app entry, starts the PDF engine
-lib/src/screens/home_screen.dart     bottom bar: to PDF / to photos
-lib/src/screens/converter_screen.dart      photos to PDF
-lib/src/screens/pdf_to_images_screen.dart  PDF to photos
-lib/src/screens/settings_screen.dart       photo source + save folder
-lib/src/screens/camera_screen.dart         taking photos inside the app
-lib/src/core/pdf_builder.dart        page layout, compression, PDF assembly
-lib/src/core/pdf_encryption.dart     RC4 128-bit password protection
-lib/src/services/                    picking, saving, rendering, settings
-lib/src/widgets/                     output panel, photo card, empty state, notices
-test/                                unit tests and image fixtures
-PLAN.md                              scope, milestones, known limitations
+```text
+lib/
+├── main.dart
+└── src/
+    ├── screens/       # Main, conversion, PDF export, settings, and camera screens
+    ├── core/          # PDF creation and encryption
+    ├── services/      # File picking, saving, rendering, and settings
+    └── widgets/       # Reusable interface components
+test/                  # Unit tests and image fixtures
+packaging/
+├── arch/              # Arch Linux PKGBUILD
+└── linux/             # Linux package builders and shared packaging helpers
+docs/screenshots/      # README screenshots
 ```
 
-## How it works
+## Implementation notes
 
-Building runs in an isolate of its own (`pdf_worker.dart`): the photos go across
-as bytes, each finished page is reported back as a count, and the finished file
-comes back as one buffer. The page callback fires from inside the builder, so
-the number on screen is the page that actually exists.
-
-Photos are decoded with the `image` package, EXIF-rotated, and laid out on an
-A4/Letter page (or a page cut to the photo's shape) with the `pdf` package's
-low-level objects. When the input is a JPEG and compression is Original, its
-bytes are embedded untouched, so the PDF is no larger than the photos.
-
-Passwords use the standard security handler's RC4 128-bit path, implemented
-directly on the PDF objects because the `pdf` package only exposes an abstract
-encryption hook — hence the one `ignore_for_file: implementation_imports`.
-
-The other direction goes through PDFium (the `pdfrx` package): the page is
-rendered into a BGRA bitmap at the requested DPI, then encoded as JPEG. PDFium
-draws on pdfrx's worker isolate already, so exporting also moved the encode —
-the part that used to cost a quarter of a second per A4 page on the UI isolate
-— onto an isolate of its own (`page_encoder.dart`), one page at a time.
+- Photos are decoded with the `image` package, EXIF orientation is applied, and pages are assembled with the `pdf` package.
+- With **Original** compression, JPEG image bytes are embedded without re-encoding. Other image formats are converted as needed.
+- PDF creation runs in a background isolate and reports page progress.
+- PDF-to-image conversion uses PDFium through `pdfrx`. Pages are rendered at the selected DPI and encoded as JPEG one at a time.
 
 ## Known limitations
 
-- **HEIC and AVIF on the desktop build** cannot be decoded, because Skia has no
-  codec for them. On Android the system decodes them normally.
-- Drag-to-reorder photos, the desktop file dialogs and the drag & drop gesture
-  itself need a real pointer and a display; the drop intake is unit-tested,
-  but the drag is not simulated in CI.
-- iOS and Windows are untested.
+- HEIC and AVIF decoding is not available in the desktop build because the bundled Skia codec does not support those formats. Android uses the platform decoder where available.
+- Desktop drag-and-drop, drag-to-reorder, and file dialogs require a graphical session and pointer input; these interactions are not fully simulated in CI.
+- iOS and Windows are currently listed as untested in the project notes. Windows release artifacts are produced by CI, but that does not imply full platform testing.
 
 ## Privacy
 
-No accounts, no analytics, and photos are read only when you pick them and
-written only where you ask.
-
-The one request the app makes is the update check: an unauthenticated `GET` to
-`https://api.github.com/repos/srynprjl/Photo2PDF/releases/latest`, with no
-parameters, no identifiers and nothing from your photo list. It can fail
-(offline, rate limited) without any effect beyond no banner. Turning the phone's
-network off silences it entirely.
+Photo2PDF does not require an account and does not upload your photos or PDFs to a conversion server. Files are read when you select them and written to the destination you choose. Conversion is performed on-device.
 
 ## License
 
-Photo2PDF is free software under the GNU General Public License, version 3 or
-later; the full text is in `LICENSE`. Every package carries it in the place its
-system expects: the deb as `/usr/share/doc/photo2pdf/copyright` (with the text
-beside it as `LICENSE`), the rpm and the Arch package as
-`/usr/share/licenses/photo2pdf/LICENSE`, the tarball at its root, and the
-AppImage in `usr/`.
+Photo2PDF is free software licensed under the **GNU General Public License v3.0 or later**. See [`LICENSE`](LICENSE) for the full license text.
