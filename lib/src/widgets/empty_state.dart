@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+/// The first screen: nothing picked yet, and the two ways to start.
 class EmptyState extends StatelessWidget {
   const EmptyState({required this.onAddImages, this.onTakePhoto, super.key});
 
@@ -22,19 +23,19 @@ class EmptyState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Container(
-                width: 96,
-                height: 96,
+                width: 104,
+                height: 104,
                 decoration: BoxDecoration(
                   color: scheme.primaryContainer,
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(28),
                 ),
                 child: Icon(
                   Icons.photo_library_outlined,
-                  size: 44,
+                  size: 48,
                   color: scheme.onPrimaryContainer,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               Text(
                 'No photos yet',
                 textAlign: TextAlign.center,
@@ -49,14 +50,14 @@ class EmptyState extends StatelessWidget {
                   color: scheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 28),
               FilledButton.icon(
                 onPressed: onAddImages,
                 icon: const Icon(Icons.add_photo_alternate_outlined),
                 label: const Text('Add photos'),
               ),
               if (onTakePhoto != null) ...<Widget>[
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 OutlinedButton.icon(
                   onPressed: onTakePhoto,
                   icon: const Icon(Icons.photo_camera_outlined),

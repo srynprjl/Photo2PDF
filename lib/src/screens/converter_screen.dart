@@ -407,15 +407,31 @@ class _ConverterScreenState extends State<ConverterScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+          padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
           child: Row(
             children: <Widget>[
               Expanded(
-                child: Text(
-                  '${_images.length} photo${_images.length == 1 ? '' : 's'} · '
-                  '${formatBytes(_totalBytes)}',
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      '${_images.length} '
+                      'photo${_images.length == 1 ? '' : 's'} · '
+                      '${formatBytes(_totalBytes)}',
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      'Drag the handle to change the page order.',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 8),
