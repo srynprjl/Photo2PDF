@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 /// What the default save folder needs to know about the machine.
 class FolderInfo {
@@ -32,16 +31,6 @@ bool get isDesktopOS =>
 bool get isPhoneOS => Platform.isAndroid || Platform.isIOS;
 
 bool get isWeb => false;
-
-String fileNameFromPath(String path) => path.split(Platform.pathSeparator).last;
-
-Future<Uint8List?> readFileBytes(String path) async {
-  try {
-    return await File(path).readAsBytes();
-  } on Exception {
-    return null;
-  }
-}
 
 Future<void> deleteFileQuietly(String path) async {
   try {

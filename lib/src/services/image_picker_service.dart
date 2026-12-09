@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show compute;
 
 import '../core/photo_info.dart';
-import '../core/platform_info.dart';
 import '../core/photo_normalizer.dart';
 import '../core/platform_decoder.dart';
 import '../models/selected_image.dart';
@@ -86,27 +86,41 @@ class ImagePickerService {
     return PickedImages(images: images, rejected: rejected);
   }
 
-  /// Photos dropped onto the desktop window, which arrive as plain paths.
+  /// Photos dropped onto the window.
   ///
-  /// They go through the same checks as picked files, so an unsupported file is
-  /// reported rather than half-added. A browser drop gives a blob URL instead,
-  /// which nothing here can read; drops are turned off there.
-  Future<PickedImages> addPaths(List<String> paths) async {
+  /// On desktop they arrive as a path; in a browser they arrive as bytes.
+  /// Both are read here, and both go through the same checks as picked files,
+  /// so an unsupported file is reported rather than half-added.
+  Future<PickedImages> addDropped(List<DropItem> items) async {
     final List<SelectedImage> images = <SelectedImage>[];
     final List<String> rejected = <String>[];
 
-    for (final String path in paths) {
-      final String name = fileNameFromPath(path);
-      final Uint8List? bytes = await readFileBytes(path);
-      final SelectedImage? image = await _toSelected(bytes, name);
+    for (final DropItem item in items) {
+      final SelectedImage? image = await _toSelected(
+        await _readDropped(item),
+        item.name,
+      );
       if (image == null) {
-        rejected.add(name);
+        rejected.add(item.name);
       } else {
         images.add(image);
       }
     }
 
     return PickedImages(images: images, rejected: rejected);
+  }
+
+  /// The bytes of one dropped item.
+  ///
+  /// The browser carries the bytes inside the dropped file; on desktop the item
+  /// only has a path, and reading that gives the same answer. A folder reads as
+  /// nothing, and the caller reports it.
+  Future<Uint8List?> _readDropped(DropItem item) async {
+    try {
+      return await item.readAsBytes();
+    } on Exception {
+      return null;
+    }
   }
 
   Future<Uint8List?> _readBytes(PlatformFile file) async {

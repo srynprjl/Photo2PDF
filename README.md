@@ -25,7 +25,7 @@ Select images from your gallery, file browser, or camera, arrange them in the or
 - **Broad image support:** JPEG, PNG, WebP, BMP, HEIC, TIFF, and GIF, subject to the codecs available on the platform.
 - **Camera capture:** take photos inside the app and add them to the current selection.
 - **Reorder pages:** arrange selected photos before creating the PDF.
-- **Drag and drop:** add files by dropping them onto the desktop window.
+- **Drag and drop:** add files by dropping them onto the desktop window, or onto the page in a browser.
 - **Rotate photos:** turn a sideways shot a quarter turn before it goes in.
 - **Page formats:** A4, A5, Letter, or Fit image.
 - **Orientation:** Auto, Vertical, or Horizontal.
@@ -55,6 +55,8 @@ Conversion work runs away from the UI thread. Progress is reported as pages are 
 
 The same app runs as a web page. Photos are picked from the device or dropped on the page, the PDF is built in the tab, and the browser downloads the result.
 
+Dropping works as it does on desktop: drag photos from the file manager onto the page and they join the list, in the order they are dropped.
+
 - **No upload:** the photos and the PDF stay on the user's machine.
 - **No install:** open the page and work.
 - **Same output controls:** page size, orientation, margins, compression and password.
@@ -62,7 +64,7 @@ The same app runs as a web page. Photos are picked from the device or dropped on
 A few things are different in a browser, because a page has no file system of its own:
 
 - Every PDF and every photo is a normal download; there is no folder to choose.
-- Drag and drop stays off on the web, and the camera button is for phones.
+- The camera button is for phones only.
 - The saved photo selection lives in memory for the open tab only.
 - The update check is not run, since a page is always the newest version.
 - PDF work runs on the page's own thread, because the browser has no isolates. A long document keeps the tab busy for a few seconds.
@@ -191,7 +193,7 @@ flutter analyze
 flutter test
 ```
 
-The project README currently documents 87 tests; check the test output for the count in your checkout.
+The project README currently documents 88 tests; check the test output for the count in your checkout.
 
 ## How releases are built
 

@@ -57,9 +57,9 @@ class _ConverterScreenState extends State<ConverterScreen> {
   /// The settings screen sits on top, so drops there are not ours.
   bool _settingsOpen = false;
 
-  /// Desktop can take a file dropped on the window; the browser cannot read a
-  /// dropped file yet, so drag and drop stays off there.
-  static final bool _isDesktop = isDesktopOS;
+  /// The desktop window and the browser page both take dropped files; a phone
+  /// has no window to drop onto.
+  static final bool _canDropFiles = isDesktopOS || isWeb;
 
   /// The camera plugin only covers phones, so the buttons stay hidden on
   /// desktop rather than opening a screen that cannot show a preview.
@@ -337,7 +337,7 @@ class _ConverterScreenState extends State<ConverterScreen> {
       ),
     );
 
-    if (!_isDesktop) {
+    if (!_canDropFiles) {
       return page;
     }
 
@@ -352,9 +352,7 @@ class _ConverterScreenState extends State<ConverterScreen> {
           setState(() => _dragging = false),
       onDragDone: (DropDoneDetails details) {
         setState(() => _dragging = false);
-        _addDropped(<String>[
-          for (final DropItem file in details.files) file.path,
-        ]);
+        _addDropped(details.files);
       },
       child: Stack(
         children: <Widget>[
@@ -507,11 +505,12 @@ class _ConverterScreenState extends State<ConverterScreen> {
     }
   }
 
-  /// Desktop only: photos dragged from the file manager onto the window.
-  Future<void> _addDropped(List<String> paths) async {
-    if (_busy || paths.isEmpty) return;
+  /// Photos dragged from the file manager onto the window, or from the desktop
+  /// onto the page in a browser.
+  Future<void> _addDropped(List<DropItem> files) async {
+    if (_busy || files.isEmpty) return;
     try {
-      _ingest(await ImagePickerService.instance.addPaths(paths));
+      _ingest(await ImagePickerService.instance.addDropped(files));
     } catch (error) {
       _notify('Could not read the dropped files: $error', isError: true);
     }
