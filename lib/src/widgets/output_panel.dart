@@ -27,6 +27,7 @@ class OutputPanel extends StatelessWidget {
     required this.onCreate,
     required this.onAddPhotos,
     this.onTakePhoto,
+    this.busyNote,
     super.key,
   });
 
@@ -61,6 +62,10 @@ class OutputPanel extends StatelessWidget {
 
   /// Only given on a phone, where the camera can actually be started.
   final VoidCallback? onTakePhoto;
+
+  /// A line shown while the PDF is being built, for a platform where the build
+  /// ties up the window it runs in.
+  final String? busyNote;
 
   @override
   Widget build(BuildContext context) {
@@ -295,6 +300,28 @@ class OutputPanel extends StatelessWidget {
                 color: scheme.onSurfaceVariant,
               ),
             ),
+            if (busyNote != null) ...<Widget>[
+              const SizedBox(height: 6),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Icon(
+                    Icons.info_outline,
+                    size: 16,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      busyNote!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 12),
           ],
           FilledButton.icon(

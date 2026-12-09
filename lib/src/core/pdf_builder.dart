@@ -120,6 +120,9 @@ const double _rasterDpi = 300;
 /// JPEG bytes are embedded as-is (no re-encoding), so the output stays small and
 /// keeps the original quality. Other formats are decoded by the PDF writer and
 /// stored as pixels.
+///
+/// [betweenPages] is where a browser build hands the thread back so the screen
+/// can paint; a native build runs in an isolate and needs no such pause.
 Future<Uint8List> buildPdf(
   List<SelectedImage> images,
   PdfOptions options, {
@@ -127,6 +130,11 @@ Future<Uint8List> buildPdf(
   /// Called as each page is finished, with how many are done and how many
   /// there are in total.
   void Function(int done, int total)? onPage,
+
+  /// Awaited after each page. A browser has no isolates, so this is where the
+  /// page gets a moment to paint and keep its progress bar moving; a native
+  /// build passes nothing and the whole job stays in one go.
+  Future<void> Function()? betweenPages,
 }) async {
   if (images.isEmpty) {
     throw ArgumentError.value(images, 'images', 'cannot be empty');
@@ -150,7 +158,11 @@ Future<Uint8List> buildPdf(
   for (int i = 0; i < images.length; i++) {
     // One photo at a time: squeezing them all first would sit on a silent pass
     // over the whole set before the first page exists.
-    final Uint8List bytes = await _prepareBytes(images[i], options.compression);
+    final Uint8List bytes = await _prepareBytes(
+      images[i],
+      options.compression,
+      betweenSteps: betweenPages,
+    );
     document.addPage(
       pw.Page(
         pageFormat: _pageFormatFor(images[i], options),
@@ -166,6 +178,7 @@ Future<Uint8List> buildPdf(
       ),
     );
     onPage?.call(i + 1, images.length);
+    await betweenPages?.call();
   }
 
   return document.save();
@@ -178,8 +191,9 @@ Future<Uint8List> buildPdf(
 /// re-encode as JPEG, which is also what strips any leftover metadata.
 Future<Uint8List> _prepareBytes(
   SelectedImage image,
-  CompressionLevel level,
-) async {
+  CompressionLevel level, {
+  Future<void> Function()? betweenSteps,
+}) async {
   final int maxSide = level.maxSidePixels;
   if (maxSide == 0) {
     return image.bytes;
@@ -189,6 +203,10 @@ Future<Uint8List> _prepareBytes(
   if (decoded == null) {
     return image.bytes;
   }
+
+  // Decoding a 12 MP photo is most of a page's work in a browser, so the screen
+  // gets a turn before the shrink and the encode take theirs.
+  await betweenSteps?.call();
 
   final int longest = math.max(decoded.width, decoded.height);
   final img.Image scaled = longest <= maxSide
@@ -200,6 +218,7 @@ Future<Uint8List> _prepareBytes(
           interpolation: img.Interpolation.average,
         );
 
+  await betweenSteps?.call();
   return img.encodeJpg(scaled, quality: level.jpegQuality);
 }
 

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:desktop_drop/desktop_drop.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -297,6 +298,12 @@ class _ConverterScreenState extends State<ConverterScreen> {
               onCreate: _createPdf,
               onAddPhotos: _addImages,
               onTakePhoto: _canTakePhotos ? _takePhotos : null,
+              // A browser has no isolates, so the build ties up this tab; say so
+              // rather than letting the window look hung.
+              busyNote: kIsWeb
+                  ? 'The browser builds the PDF in this tab, so it is busy '
+                        'until the file is ready. Keep the tab open.'
+                  : null,
             );
 
             if (constraints.maxWidth >= 840) {

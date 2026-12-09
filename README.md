@@ -67,7 +67,7 @@ A few things are different in a browser, because a page has no file system of it
 - The camera button is for phones only.
 - The saved photo selection lives in memory for the open tab only.
 - The update check is not run, since a page is always the newest version.
-- PDF work runs on the page's own thread, because the browser has no isolates. A long document keeps the tab busy for a few seconds.
+- PDF work runs on the page's own thread, because the browser has no isolates. The build gives the screen a turn before each page, and again between a photo's decode and its encode, so the progress bar keeps moving and the page still answers. While it runs, the panel says that the tab is busy and asks the user to keep it open.
 
 ## Screenshots
 
