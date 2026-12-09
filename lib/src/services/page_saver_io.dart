@@ -49,6 +49,15 @@ class PageSaver {
     return PageSaver._(picked, stem, prettyPath(folder));
   }
 
+  /// Nothing to do: the pages went to the folder as they arrived.
+  Future<void> finish() async {}
+
+  /// The line shown once the run ends.
+  String describe(int count) {
+    final String photos = count == 1 ? 'photo' : 'photos';
+    return 'Saved $count $photos in $_label';
+  }
+
   /// Saves page [number] (counting from 1) and returns where it went.
   Future<String> save(Uint8List bytes, int number) async {
     final String fileName = pageFileName(number);

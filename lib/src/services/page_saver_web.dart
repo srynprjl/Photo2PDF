@@ -1,23 +1,31 @@
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:file_saver/file_saver.dart';
 
 import 'save_location.dart';
 
-/// Each page becomes its own download in the browser.
+/// All the pages of one PDF, handed over as one zip in the browser.
 ///
-/// A page cannot make a folder, so the pages arrive as `1.jpg`, `2.jpg` and so
-/// on, in the browser's downloads folder. The document name is still used for
-/// the message, so it is clear which PDF the run belonged to.
+/// A page cannot make a folder, and one download per page buries the rest of
+/// them in the download list. So the pages wait in memory and leave as a single
+/// zip at the end of the run, holding `holiday/1.jpg`, `2.jpg` and so on: the
+/// same set a desktop build writes into a folder.
 class PageSaver {
   PageSaver._(this._stem);
 
   final String _stem;
 
+  /// Pages kept until the run ends, in the order they were rendered.
+  final Archive _archive = Archive();
+
   /// Where the photos will go, for the message after the run.
   String get folderLabel => 'your downloads';
 
-  /// Names the run. Nothing is written until the first page arrives.
+  /// The one file the run produces, e.g. `holiday.zip`.
+  String get fileName => '$_stem.zip';
+
+  /// Names the run. Nothing is written until the last page is in.
   static Future<PageSaver> start(
     String sourceName, {
     SaveLocation location = const SaveLocation(),
@@ -25,14 +33,31 @@ class PageSaver {
     return PageSaver._(pdfFolderName(sourceName));
   }
 
-  /// Saves page [number] (counting from 1) and returns where it went.
+  /// Keeps page [number] (counting from 1) inside the zip.
   Future<String> save(Uint8List bytes, int number) async {
+    final String name = '$_stem/${pageFileName(number)}';
+    _archive.addFile(ArchiveFile(name, bytes.length, bytes));
+    return name;
+  }
+
+  /// Writes the zip. One click gives the whole set.
+  Future<void> finish() async {
+    if (_archive.files.isEmpty) {
+      return;
+    }
+    // JPEGs are already compressed, so the zip only has to pack them.
+    final Uint8List zipped = Uint8List.fromList(ZipEncoder().encode(_archive));
     await FileSaver.instance.saveFile(
-      name: '$number',
-      bytes: bytes,
-      fileExtension: 'jpg',
-      mimeType: MimeType.jpeg,
+      name: _stem,
+      bytes: zipped,
+      fileExtension: 'zip',
+      mimeType: MimeType.zip,
     );
-    return '$_stem/${pageFileName(number)}';
+  }
+
+  /// The line shown once the run ends.
+  String describe(int count) {
+    final String photos = count == 1 ? 'photo' : 'photos';
+    return 'Saved $count $photos as $fileName in $folderLabel';
   }
 }

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart' show PdfPasswordException;
 
 import '../core/page_selection.dart';
+import '../core/platform_info.dart';
 import '../models/selected_image.dart';
 import '../services/page_saver.dart';
 import '../services/pdf_page_renderer.dart';
@@ -211,12 +212,15 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
         setState(() => _done = saved);
       }
 
+      // On the web this is where the pages leave as one zip; a folder needs no
+      // last step.
+      if (saved > 0) {
+        await saver.finish();
+      }
+
       if (!mounted) return;
       _notify(
-        saved == 0
-            ? 'That PDF has no pages to save'
-            : 'Saved $saved photo${saved == 1 ? '' : 's'} in '
-                  '${saver.folderLabel}',
+        saved == 0 ? 'That PDF has no pages to save' : saver.describe(saved),
         isError: saved == 0,
       );
     } catch (error) {
@@ -268,9 +272,14 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Each page becomes a JPEG numbered 1, 2, 3 …, in a folder named '
-              'after the PDF. 200 DPI is a good screen size; 300 DPI is print '
-              'quality and about twice the file size.',
+              isWeb
+                  ? 'Each page becomes a JPEG numbered 1, 2, 3 …, all in one '
+                        'zip named after the PDF, so a single download holds '
+                        'the set. 200 DPI is a good screen size; 300 DPI is '
+                        'print quality and about twice the file size.'
+                  : 'Each page becomes a JPEG numbered 1, 2, 3 …, in a folder '
+                        'named after the PDF. 200 DPI is a good screen size; '
+                        '300 DPI is print quality and about twice the file size.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

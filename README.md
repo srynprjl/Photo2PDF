@@ -60,7 +60,8 @@ Serve that folder from any static web server. No backend is needed, and a tab th
 
 What is different on the web, because a page has no file system of its own:
 
-- Every PDF and every photo is a normal download. There is no folder to choose.
+- Every PDF is a normal download. There is no folder to choose.
+- The photos of a PDF arrive as one zip, holding `holiday/1.jpg`, `2.jpg` and so on, so one download gives the whole set.
 - The picked photo list lives in memory for the open tab only.
 - Photos are built on the page's own thread, because browsers have no isolates. The build gives the screen a turn between steps, so the progress bar keeps moving, and the panel says the tab is busy while it works.
 - The camera button is for phones, not the browser.
@@ -95,9 +96,9 @@ yay -S photo2pdf-bin
 |---|---|
 | Android | `Downloads/Photo2PDF` |
 | Windows, macOS, Linux | `~/Downloads/Photo2PDF`, or `~/Documents/Photo2PDF` when there is no Downloads folder |
-| Web | The browser's downloads folder (page photos arrive as `1.jpg`, `2.jpg`, …) |
+| Web | The browser's downloads folder (page photos arrive as one `holiday.zip`) |
 
-Photos from a PDF go into a folder named after that PDF, inside the folder above: `Downloads/Photo2PDF/holiday/1.jpg`, `2.jpg`, and so on. A browser cannot make a folder, so there the pages are downloaded as numbered files.
+Photos from a PDF go into a folder named after that PDF, inside the folder above: `Downloads/Photo2PDF/holiday/1.jpg`, `2.jpg`, and so on. A browser cannot make a folder, so there the pages arrive as one download, `holiday.zip`, with the same numbered photos inside.
 
 You can choose another folder, or ask the app for a destination on every save. Page size, orientation, fit or fill, margin, compression and the photo source are remembered between launches. The current photo list is kept in the app's own folder, not in your gallery, and is cleared with **Clear all**.
 
