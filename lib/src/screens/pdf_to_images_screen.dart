@@ -191,9 +191,13 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
       _total = selection.pages.length;
     });
 
-    String location = '';
     int saved = 0;
+    late PageSaver saver;
     try {
+      // One folder for the whole run, named after the PDF: 1.jpg, 2.jpg and so
+      // on, so a folder of pages reads as a sequence.
+      saver = await PageSaver.start(name, location: _location);
+
       await for (final PdfPageImage page in PdfPageRenderer.render(
         bytes,
         sourceName: name,
@@ -201,11 +205,7 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
         pages: selection.pages,
         passwordProvider: () => _pdfPassword,
       )) {
-        location = await PageSaver.save(
-          page.bytes,
-          pageFileName(name, page.number),
-          location: _location,
-        );
+        await saver.save(page.bytes, saved + 1);
         saved++;
         if (!mounted) return;
         setState(() => _done = saved);
@@ -215,7 +215,8 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
       _notify(
         saved == 0
             ? 'That PDF has no pages to save'
-            : 'Saved $saved photo${saved == 1 ? '' : 's'} to $location',
+            : 'Saved $saved photo${saved == 1 ? '' : 's'} in '
+                  '${saver.folderLabel}',
         isError: saved == 0,
       );
     } catch (error) {
@@ -267,9 +268,9 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Each page is saved as a JPEG next to your PDFs. 200 DPI is a '
-              'good screen size; 300 DPI is print quality and about twice the '
-              'file size.',
+              'Each page becomes a JPEG numbered 1, 2, 3 …, in a folder named '
+              'after the PDF. 200 DPI is a good screen size; 300 DPI is print '
+              'quality and about twice the file size.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

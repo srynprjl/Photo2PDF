@@ -82,16 +82,20 @@ String freeFilePath(
   return candidate;
 }
 
-/// `holiday-page-3.jpg`: one photo per page, named after the document that
-/// produced it and safe for every file system.
-String pageFileName(String sourceName, int number) {
+/// `holiday`: the folder that holds the photos of `holiday.pdf`, safe for every
+/// file system.
+String pdfFolderName(String sourceName) {
   final String stem = sourceName.replaceFirst(
     RegExp(r'\.pdf$', caseSensitive: false),
     '',
   );
   final String safe = stem.replaceAll(RegExp(r'[^A-Za-z0-9 _.-]'), '_').trim();
-  return '${safe.isEmpty ? 'page' : safe}-page-$number.jpg';
+  return safe.isEmpty || safe == '.' || safe == '..' ? 'pages' : safe;
 }
+
+/// `1.jpg`, `2.jpg`: one photo per page, numbered in the order they are saved,
+/// so a folder of pages reads as a sequence.
+String pageFileName(int number) => '$number.jpg';
 
 /// Shortens an absolute path so it fits in a snackbar: `~/Downloads/x.pdf`.
 String prettyPath(String path, {String? home}) {

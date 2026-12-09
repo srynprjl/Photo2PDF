@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:photo2pdf/src/services/page_saver.dart';
 import 'package:photo2pdf/src/services/pdf_saver.dart';
 import 'package:photo2pdf/src/services/save_location.dart';
 
@@ -57,13 +58,24 @@ void main() {
     });
   });
 
-  group('pageFileName', () {
-    test('names a photo after the PDF and its page', () {
-      expect(pageFileName('holiday.pdf', 3), 'holiday-page-3.jpg');
+  group('pdfFolderName', () {
+    test('names the folder after the PDF', () {
+      expect(pdfFolderName('holiday.pdf'), 'holiday');
     });
 
     test('drops characters a file system may refuse', () {
-      expect(pageFileName('2026/notes: final.pdf', 1), '2026_notes_ final-page-1.jpg');
+      expect(pdfFolderName('2026/notes: final.pdf'), '2026_notes_ final');
+    });
+
+    test('falls back when there is no name left', () {
+      expect(pdfFolderName('.pdf'), 'pages');
+    });
+  });
+
+  group('pageFileName', () {
+    test('counts the pages from one', () {
+      expect(pageFileName(1), '1.jpg');
+      expect(pageFileName(12), '12.jpg');
     });
   });
 
@@ -101,6 +113,50 @@ void main() {
         ),
         'Ask every time',
       );
+    });
+  });
+
+  group('PageSaver writes a folder of pages', () {
+    late Directory temp;
+
+    setUp(() async {
+      temp = await Directory.systemTemp.createTemp('photo2pdf_pages');
+    });
+
+    tearDown(() async {
+      await temp.delete(recursive: true);
+    });
+
+    test('puts numbered photos in a folder named after the PDF', () async {
+      final PageSaver saver = await PageSaver.start(
+        'holiday.pdf',
+        location: SaveLocation(folder: temp.path),
+      );
+
+      await saver.save(Uint8List.fromList(<int>[1]), 1);
+      await saver.save(Uint8List.fromList(<int>[2]), 2);
+
+      final Directory folder = Directory('${temp.path}/holiday');
+      expect(folder.existsSync(), isTrue);
+      expect(
+        folder.listSync().map((FileSystemEntity e) => e.uri.pathSegments.last).toList()
+          ..sort(),
+        <String>['1.jpg', '2.jpg'],
+      );
+      expect(File('${temp.path}/holiday/2.jpg').readAsBytesSync(), <int>[2]);
+    });
+
+    test('a second run of the same PDF gets its own folder', () async {
+      final SaveLocation location = SaveLocation(folder: temp.path);
+
+      await PageSaver.start('holiday.pdf', location: location);
+      final PageSaver again = await PageSaver.start(
+        'holiday.pdf',
+        location: location,
+      );
+
+      expect(Directory('${temp.path}/holiday (2)').existsSync(), isTrue);
+      expect(again.folderLabel, endsWith('holiday (2)'));
     });
   });
 

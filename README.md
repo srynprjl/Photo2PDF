@@ -44,7 +44,7 @@
 - **Password:** lock the PDF with a password that is never saved.
 - **Good defaults:** EXIF rotation is applied, and the file name is made unique instead of overwriting.
 
-**PDF → photos.** Choose a PDF, choose pages (`1-3`, `2,5`, `1-3,7`), choose 150, 200 or 300 DPI, and get one JPEG per page. Locked PDFs ask for their password once; it stays in memory only.
+**PDF → photos.** Choose a PDF, choose pages (`1-3`, `2,5`, `1-3,7`), choose 150, 200 or 300 DPI, and get one JPEG per page. The pages land in a folder named after the PDF, as `1.jpg`, `2.jpg`, `3.jpg` and so on; a second run of the same PDF gets `holiday (2)`. Locked PDFs ask for their password once; it stays in memory only.
 
 **Nothing leaves the machine.** There is no server in the path, for either direction.
 
@@ -95,7 +95,9 @@ yay -S photo2pdf-bin
 |---|---|
 | Android | `Downloads/Photo2PDF` |
 | Windows, macOS, Linux | `~/Downloads/Photo2PDF`, or `~/Documents/Photo2PDF` when there is no Downloads folder |
-| Web | The browser's downloads folder |
+| Web | The browser's downloads folder (page photos arrive as `1.jpg`, `2.jpg`, …) |
+
+Photos from a PDF go into a folder named after that PDF, inside the folder above: `Downloads/Photo2PDF/holiday/1.jpg`, `2.jpg`, and so on. A browser cannot make a folder, so there the pages are downloaded as numbered files.
 
 You can choose another folder, or ask the app for a destination on every save. Page size, orientation, fit or fill, margin, compression and the photo source are remembered between launches. The current photo list is kept in the app's own folder, not in your gallery, and is cleared with **Clear all**.
 
