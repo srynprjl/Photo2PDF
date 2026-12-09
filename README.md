@@ -121,6 +121,15 @@ flutter build macos --release    # macOS
 flutter build web --release      # Web
 ```
 
+The Android build needs an SDK with a platform, build-tools, the NDK and accepted licences. If `flutter build apk` cannot find one, it stops with a message that names the missing piece instead of a licence traceback. Two scripts help:
+
+```bash
+./packaging/android/setup-sdk.sh .toolchain/android-sdk   # install, once
+./packaging/android/build-apk.sh --release               # build with that SDK
+```
+
+The setup script reads the platform and NDK versions from the Flutter in your PATH, so they match the Gradle files. The build script picks a complete SDK from `.toolchain/android-sdk`, `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `~/Android/Sdk` or `/opt/android-sdk`, and sets `ANDROID_HOME` for its own run only. Neither script changes `flutter config`.
+
 Checks:
 
 ```bash
