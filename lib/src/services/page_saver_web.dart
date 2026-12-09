@@ -36,7 +36,11 @@ class PageSaver {
   /// Keeps page [number] (counting from 1) inside the zip.
   Future<String> save(Uint8List bytes, int number) async {
     final String name = '$_stem/${pageFileName(number)}';
-    _archive.addFile(ArchiveFile(name, bytes.length, bytes));
+    // A JPEG is already compressed, so the zip stores it as it is. Deflating
+    // again would spend seconds of the tab's time to save almost nothing.
+    final ArchiveFile entry = ArchiveFile.bytes(name, bytes);
+    entry.compression = CompressionType.none;
+    _archive.addFile(entry);
     return name;
   }
 

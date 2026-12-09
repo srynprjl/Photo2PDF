@@ -2,5 +2,6 @@
 * Keyboard shortcuts on desktop: Ctrl/Cmd+O adds photos, Ctrl/Cmd+Enter makes the PDF.
 * PDF pages are saved into a folder named after the PDF, as 1.jpg, 2.jpg, and so on.
 * Drag and drop works on the web build too.
+* On the web, the photos of a PDF arrive as one zip instead of one download per page.
 * Hardened Android build: no backup, no cleartext traffic, no storage or microphone permissions.
 * The update check is off in F-Droid builds.

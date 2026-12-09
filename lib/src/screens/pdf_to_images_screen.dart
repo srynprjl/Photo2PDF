@@ -41,6 +41,9 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
   int _done = 0;
   int _total = 0;
   bool _busy = false;
+
+  /// True while the browser packs the pages into the one zip download.
+  bool _packing = false;
   SaveLocation _location = const SaveLocation();
 
   /// What the person typed in the Pages field; empty means every page.
@@ -215,6 +218,9 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
       // On the web this is where the pages leave as one zip; a folder needs no
       // last step.
       if (saved > 0) {
+        if (isWeb && mounted) {
+          setState(() => _packing = true);
+        }
         await saver.finish();
       }
 
@@ -229,7 +235,10 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
       }
     } finally {
       if (mounted) {
-        setState(() => _busy = false);
+        setState(() {
+          _busy = false;
+          _packing = false;
+        });
       }
     }
   }
@@ -329,6 +338,9 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
   }
 
   String get _convertLabel {
+    if (_packing) {
+      return 'Packing the zip…';
+    }
     if (_busy) {
       return 'Rendering…';
     }

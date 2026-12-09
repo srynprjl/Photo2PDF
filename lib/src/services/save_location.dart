@@ -119,7 +119,8 @@ String saveLocationLabel(SaveLocation location, {bool? android}) {
     return 'Downloads/$androidSaveFolder';
   }
   if (isWeb) {
-    return 'Your downloads folder';
+    // Read as "Saves to …", so it starts in lower case.
+    return 'your downloads folder';
   }
   return prettyPath(location.folder ?? defaultSaveFolder());
 }
