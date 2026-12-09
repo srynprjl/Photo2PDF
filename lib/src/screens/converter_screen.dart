@@ -2,9 +2,11 @@ import 'dart:typed_data';
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/build_flavor.dart';
 import '../core/pdf_builder.dart';
 import '../core/platform_info.dart';
 import '../models/selected_image.dart';
@@ -84,7 +86,11 @@ class _ConverterScreenState extends State<ConverterScreen> {
     super.initState();
     _restoreSettings();
     _restoreDraft();
-    _checkForUpdate();
+    // A store build is updated by the store; offering a download here would
+    // point people away from it, which F-Droid does not allow.
+    if (!isFdroidBuild) {
+      _checkForUpdate();
+    }
   }
 
   /// Asks GitHub for the latest release, once, in the background. The banner is
@@ -111,8 +117,15 @@ class _ConverterScreenState extends State<ConverterScreen> {
     final AppRelease? release = _release;
     if (release == null) return;
     try {
+      final Uri page = Uri.parse(release.url);
+      // The address comes from a network answer, so only a plain https page is
+      // opened; anything else is refused rather than handed to the browser.
+      if (page.scheme != 'https' || page.host.isEmpty) {
+        _notify('Could not open the release page.', isError: true);
+        return;
+      }
       final bool opened = await launchUrl(
-        Uri.parse(release.url),
+        page,
         mode: LaunchMode.externalApplication,
       );
       if (!opened) {
@@ -255,7 +268,53 @@ class _ConverterScreenState extends State<ConverterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final Widget page = Scaffold(
+    final Widget page = CallbackShortcuts(
+      // A keyboard is quicker than the mouse for the two things this screen is
+      // for. Both the Control and the Command spelling work, so the same keys
+      // fit Linux, Windows and macOS.
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.keyO, control: true):
+            _addImages,
+        const SingleActivator(LogicalKeyboardKey.keyO, meta: true): _addImages,
+        const SingleActivator(LogicalKeyboardKey.enter, control: true):
+            _createPdf,
+        const SingleActivator(LogicalKeyboardKey.enter, meta: true):
+            _createPdf,
+      },
+      child: Focus(
+        autofocus: true,
+        child: _buildScaffold(context),
+      ),
+    );
+
+    if (!_canDropFiles) {
+      return page;
+    }
+
+    return DropTarget(
+      enable: widget.active && !_busy && !_settingsOpen,
+      onDragEntered: (DropEventDetails details) {
+        if (!_busy) {
+          setState(() => _dragging = true);
+        }
+      },
+      onDragExited: (DropEventDetails details) =>
+          setState(() => _dragging = false),
+      onDragDone: (DropDoneDetails details) {
+        setState(() => _dragging = false);
+        _addDropped(details.files);
+      },
+      child: Stack(
+        children: <Widget>[
+          page,
+          if (_dragging) const Positioned.fill(child: _DropHint()),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
+    return Scaffold(
       appBar: AppBar(
         title: const Text('Photo2PDF'),
         actions: <Widget>[
@@ -341,31 +400,6 @@ class _ConverterScreenState extends State<ConverterScreen> {
             );
           },
         ),
-      ),
-    );
-
-    if (!_canDropFiles) {
-      return page;
-    }
-
-    return DropTarget(
-      enable: widget.active && !_busy && !_settingsOpen,
-      onDragEntered: (DropEventDetails details) {
-        if (!_busy) {
-          setState(() => _dragging = true);
-        }
-      },
-      onDragExited: (DropEventDetails details) =>
-          setState(() => _dragging = false),
-      onDragDone: (DropDoneDetails details) {
-        setState(() => _dragging = false);
-        _addDropped(details.files);
-      },
-      child: Stack(
-        children: <Widget>[
-          page,
-          if (_dragging) const Positioned.fill(child: _DropHint()),
-        ],
       ),
     );
   }

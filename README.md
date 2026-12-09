@@ -127,6 +127,20 @@ flutter analyze
 flutter test
 ```
 
+## F-Droid
+
+The store listing lives in `fastlane/metadata/android/`, in the layout F-Droid reads: the title, the short and long description, the changelog per version code, the icon, the feature graphic and the phone screenshots. Change those files, not a store form.
+
+The app is free software, has no tracking, no ads and no non-free dependencies, and it asks for no storage permission: photos come in through the system picker, and the PDF goes out through the system save dialog. Backups of the app's own data are off, and cleartext traffic is refused.
+
+F-Droid builds the APK from source without the `libapp.so` blobs of a fat release, and it must not offer an update of itself. Build the store flavour with the flag that turns the in-app update check off:
+
+```bash
+flutter build apk --release --dart-define=FDROID=true
+```
+
+A release APK for the store keeps the same version code as the tag, so tag and `pubspec.yaml` must agree. The changelog file is named after the Android version code: version `1.1.0+3` reads `fastlane/metadata/android/en-US/changelogs/3.txt`.
+
 ## Releases
 
 Tags that start with `v` start the workflow in [`.github/workflows/release.yml`](.github/workflows/release.yml). It checks that the tag, `pubspec.yaml` and the Arch `PKGBUILD` agree, runs the analysis and the tests, builds every platform, and attaches the artifacts with `SHA256SUMS` to the GitHub release. The artifacts carry a build provenance attestation, and the actions are pinned by commit SHA.
@@ -157,6 +171,7 @@ test/                  # Unit tests and image fixtures
 web/                   # Web page, manifest and icons
 packaging/             # Arch, Debian, RPM and AppImage builders
 docs/screenshots/      # Images used above
+fastlane/              # F-Droid listing: text, icon, graphics, screenshots
 ```
 
 Some services have a native half and a browser half, chosen at build time (`*_io.dart` and `*_web.dart`), so the web build never touches `dart:io`.

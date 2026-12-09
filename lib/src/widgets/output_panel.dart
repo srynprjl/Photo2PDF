@@ -245,14 +245,24 @@ class OutputPanel extends StatelessWidget {
       ],
     );
 
+    // The settings scroll under this bar on a short screen, so it carries a
+    // soft shadow: without it a half-scrolled row looks cut off rather than
+    // scrolled past.
     final Widget pinned = Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
         border: Border(top: BorderSide(color: scheme.outlineVariant)),
         borderRadius: const BorderRadius.vertical(
           bottom: Radius.circular(16),
         ),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: scheme.shadow.withValues(alpha: 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, -4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
