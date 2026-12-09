@@ -42,9 +42,12 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
   int _total = 0;
   bool _busy = false;
 
-  /// True while the browser packs the pages into the one zip download.
+  /// True while the pages are packed into the one zip download.
   bool _packing = false;
   SaveLocation _location = const SaveLocation();
+
+  /// One zip, a folder, or one file per page.
+  PageSaveMode _mode = defaultPageSaveMode(web: isWeb);
 
   /// What the person typed in the Pages field; empty means every page.
   final TextEditingController _pagesController = TextEditingController();
@@ -71,8 +74,31 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
 
   Future<void> _loadLocation() async {
     final SaveLocation location = await SettingsStore.instance.loadSaveLocation();
+    final PageSaveMode mode = await SettingsStore.instance.loadPageSaveMode();
     if (!mounted) return;
-    setState(() => _location = location);
+    setState(() {
+      _location = location;
+      _mode = _offered(mode);
+    });
+  }
+
+  /// A browser has no folders, so a saved choice of "folder" falls back to the
+  /// zip there.
+  static PageSaveMode _offered(PageSaveMode mode) =>
+      isWeb && mode == PageSaveMode.folder ? PageSaveMode.zip : mode;
+
+  /// The choices this platform can offer.
+  static List<PageSaveMode> get _modeChoices => isWeb
+      ? const <PageSaveMode>[PageSaveMode.zip, PageSaveMode.files]
+      : const <PageSaveMode>[
+          PageSaveMode.folder,
+          PageSaveMode.zip,
+          PageSaveMode.files,
+        ];
+
+  void _pickMode(PageSaveMode mode) {
+    setState(() => _mode = mode);
+    SettingsStore.instance.savePageSaveMode(mode);
   }
 
   Future<void> _choosePdf() async {
@@ -196,11 +222,11 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
     });
 
     int saved = 0;
+    final PageSaveMode mode = _mode;
     late PageSaver saver;
     try {
-      // One folder for the whole run, named after the PDF: 1.jpg, 2.jpg and so
-      // on, so a folder of pages reads as a sequence.
-      saver = await PageSaver.start(name, location: _location);
+      // The run is fixed here: one folder, one zip, or one file per page.
+      saver = await PageSaver.start(name, location: _location, mode: mode);
 
       await for (final PdfPageImage page in PdfPageRenderer.render(
         bytes,
@@ -215,10 +241,10 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
         setState(() => _done = saved);
       }
 
-      // On the web this is where the pages leave as one zip; a folder needs no
-      // last step.
+      // In zip mode the pages leave in one step here; the other two modes have
+      // nothing left to do.
       if (saved > 0) {
-        if (isWeb && mounted) {
+        if (mode == PageSaveMode.zip && mounted) {
           setState(() => _packing = true);
         }
         await saver.finish();
@@ -281,14 +307,35 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              isWeb
-                  ? 'Each page becomes a JPEG numbered 1, 2, 3 …, all in one '
-                        'zip named after the PDF, so a single download holds '
-                        'the set. 200 DPI is a good screen size; 300 DPI is '
-                        'print quality and about twice the file size.'
-                  : 'Each page becomes a JPEG numbered 1, 2, 3 …, in a folder '
-                        'named after the PDF. 200 DPI is a good screen size; '
-                        '300 DPI is print quality and about twice the file size.',
+              '200 DPI is a good screen size; 300 DPI is print quality and '
+              'about twice the file size.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Save as',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (final PageSaveMode mode in _modeChoices)
+                  ChoiceChip(
+                    label: Text(_modeLabel(mode)),
+                    selected: _mode == mode,
+                    onSelected: _busy ? null : (bool _) => _pickMode(mode),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _modeHint,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -335,6 +382,37 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
         ),
       ),
     );
+  }
+
+  static String _modeLabel(PageSaveMode mode) {
+    switch (mode) {
+      case PageSaveMode.zip:
+        return 'One zip';
+      case PageSaveMode.folder:
+        return 'A folder';
+      case PageSaveMode.files:
+        return 'One file each';
+    }
+  }
+
+  /// One line under the choices, saying what the run will produce.
+  String get _modeHint {
+    final String name = _name == null
+        ? 'holiday'
+        : pdfFolderName(_name!);
+    switch (_mode) {
+      case PageSaveMode.zip:
+        return 'One download, $name.zip, holding $name/1.jpg, 2.jpg and so '
+            'on: the whole set in one click.';
+      case PageSaveMode.folder:
+        return 'A folder named after the PDF, holding 1.jpg, 2.jpg and so '
+            'on, in the save folder.';
+      case PageSaveMode.files:
+        return isWeb
+            ? 'Each page is its own download, 1.jpg, 2.jpg and so on.'
+            : 'Each page is its own file, 1.jpg, 2.jpg and so on, in the save '
+                  'folder.';
+    }
   }
 
   String get _convertLabel {
@@ -409,7 +487,8 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
         ),
         const SizedBox(height: 8),
         Text(
-          'Choose a PDF and every page becomes its own photo.',
+          'Choose a PDF and every page becomes a photo. Then pick one zip, a '
+          'folder, or one file per page.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,

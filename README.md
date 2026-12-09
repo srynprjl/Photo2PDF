@@ -96,9 +96,15 @@ yay -S photo2pdf-bin
 |---|---|
 | Android | `Downloads/Photo2PDF` |
 | Windows, macOS, Linux | `~/Downloads/Photo2PDF`, or `~/Documents/Photo2PDF` when there is no Downloads folder |
-| Web | The browser's downloads folder (page photos arrive as one `holiday.zip`) |
+| Web | The browser's downloads folder (page photos arrive as one `holiday.zip`, or as `1.jpg`, `2.jpg`, … if you pick that) |
 
-Photos from a PDF go into a folder named after that PDF, inside the folder above: `Downloads/Photo2PDF/holiday/1.jpg`, `2.jpg`, and so on. A browser cannot make a folder, so there the pages arrive as one download, `holiday.zip`, with the same numbered photos inside.
+Photos from a PDF go into a folder named after that PDF, inside the folder above: `Downloads/Photo2PDF/holiday/1.jpg`, `2.jpg`, and so on. **Save as** on the PDF to photos screen offers three ways to hand them over:
+
+- **One zip**: a single `holiday.zip` holding `holiday/1.jpg`, `2.jpg` and so on. This is the web default.
+- **A folder**: the numbered photos in a folder named after the PDF. This is the default on a computer and a phone.
+- **One file each**: `1.jpg`, `2.jpg` and so on, side by side in the save folder, and for a browser one download per page.
+
+A browser cannot make a folder, so the web build offers the zip and the single files only.
 
 You can choose another folder, or ask the app for a destination on every save. Page size, orientation, fit or fill, margin, compression and the photo source are remembered between launches. The current photo list is kept in the app's own folder, not in your gallery, and is cleared with **Clear all**.
 

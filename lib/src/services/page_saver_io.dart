@@ -4,96 +4,191 @@ import 'dart:typed_data';
 import 'package:file_saver/file_saver.dart';
 
 import '../core/platform_info.dart';
+import 'page_save_mode.dart';
+import 'page_zip.dart';
 import 'save_location.dart';
 
-/// Writes the photos that come out of one PDF into one folder of their own.
+/// Writes the photos that come out of one PDF.
 ///
-/// A document becomes a folder named after it, holding `1.jpg`, `2.jpg` and so
-/// on. The folder is fixed when the export starts, so every page of a run lands
-/// together, and a second run of the same PDF gets `holiday (2)` rather than
-/// mixing with the first.
+/// The run is fixed when it starts, so every page of one export lands together
+/// and a second export of the same PDF does not overwrite the first. There are
+/// three ways to hand the pages over, chosen by the person:
+///
+/// * [PageSaveMode.folder] writes `holiday/1.jpg`, `2.jpg` and so on.
+/// * [PageSaveMode.zip] writes one `holiday.zip` holding that same folder.
+/// * [PageSaveMode.files] writes `1.jpg`, `2.jpg` and so on, side by side,
+///   without a folder of their own.
 class PageSaver {
-  PageSaver._(this._folder, this._stem, this._label);
+  PageSaver._(this.mode, this._stem, this._directory, this._label);
 
-  /// `null` on a phone, where the shared Downloads folder is used instead.
-  final Directory? _folder;
+  final PageSaveMode mode;
 
   final String _stem;
 
-  /// The folder as a person would say it.
+  /// Where the files go, or `null` on a phone, which writes to Downloads.
+  final Directory? _directory;
+
+  /// That place as a person would say it.
   final String _label;
+
+  /// Set in zip mode only: the pages wait here until the run ends.
+  late final PageZip? _zip = mode == PageSaveMode.zip
+      ? PageZip(_stem)
+      : null;
 
   /// Where the photos will go, for the message after the run.
   String get folderLabel => _label;
 
-  /// Picks the folder for this run.
+  /// Picks the place for this run and names it.
   static Future<PageSaver> start(
     String sourceName, {
     SaveLocation location = const SaveLocation(),
+    PageSaveMode mode = PageSaveMode.folder,
   }) async {
     final String stem = pdfFolderName(sourceName);
 
     if (isPhoneOS) {
-      return PageSaver._(null, stem, 'Downloads/$androidSaveFolder/$stem');
+      // Android only lets an app write into its own folder in Downloads
+      // without asking, so every mode writes under `Photo2PDF`.
+      final String label = mode == PageSaveMode.folder
+          ? 'Downloads/$androidSaveFolder/$stem'
+          : 'Downloads/$androidSaveFolder';
+      return PageSaver._(mode, stem, null, label);
     }
 
     final String parent = location.folder ?? defaultSaveFolder();
     await Directory(parent).create(recursive: true);
-    final String folder = freeFilePath(
-      parent,
-      stem,
-      isTaken: (String path) => Directory(path).existsSync(),
-    );
-    final Directory picked = Directory(folder);
-    await picked.create(recursive: true);
-    return PageSaver._(picked, stem, prettyPath(folder));
-  }
 
-  /// Nothing to do: the pages went to the folder as they arrived.
-  Future<void> finish() async {}
+    if (mode == PageSaveMode.folder) {
+      final String folder = freeFilePath(
+        parent,
+        stem,
+        isTaken: (String path) => Directory(path).existsSync(),
+      );
+      final Directory picked = Directory(folder);
+      await picked.create(recursive: true);
+      return PageSaver._(mode, stem, picked, prettyPath(folder));
+    }
 
-  /// The line shown once the run ends.
-  String describe(int count) {
-    final String photos = count == 1 ? 'photo' : 'photos';
-    return 'Saved $count $photos in $_label';
+    return PageSaver._(mode, stem, Directory(parent), prettyPath(parent));
   }
 
   /// Saves page [number] (counting from 1) and returns where it went.
   Future<String> save(Uint8List bytes, int number) async {
     final String fileName = pageFileName(number);
 
-    final Directory? folder = _folder;
+    switch (mode) {
+      case PageSaveMode.zip:
+        _zip!.add(bytes, number);
+        return '$_stem/$fileName';
+
+      case PageSaveMode.folder:
+        final Directory? folder = _directory;
+        if (folder == null) {
+          return _saveToPhone(bytes, number, subfolder: '$androidSaveFolder/$_stem');
+        }
+        final File file = File(_join(folder.path, fileName));
+        await file.writeAsBytes(bytes, flush: true);
+        return prettyPath(file.path);
+
+      case PageSaveMode.files:
+        final Directory? folder = _directory;
+        if (folder == null) {
+          return _saveToPhone(bytes, number, subfolder: androidSaveFolder);
+        }
+        // An earlier run may have left a `1.jpg` behind; this one does not
+        // overwrite it.
+        final String path = freeFilePath(
+          folder.path,
+          fileName,
+          isTaken: (String candidate) => File(candidate).existsSync(),
+        );
+        await File(path).writeAsBytes(bytes, flush: true);
+        return prettyPath(path);
+    }
+  }
+
+  /// Writes the one zip, once every page is in.
+  Future<void> finish() async {
+    final PageZip? zip = _zip;
+    if (zip == null || zip.isEmpty) {
+      return;
+    }
+
+    final Uint8List bytes = zip.encode();
+    final Directory? folder = _directory;
     if (folder == null) {
-      // Android only lets an app write into its own folder in Downloads
-      // without asking, so the pages go under `Photo2PDF/<document>`.
       try {
         final String? path = await FileSaver.instance.saveToDownloads(
-          name: '$number',
+          name: _stem,
           bytes: bytes,
-          fileExtension: 'jpg',
-          mimeType: MimeType.jpeg,
-          subfolder: '$androidSaveFolder/$_stem',
+          fileExtension: 'zip',
+          mimeType: MimeType.zip,
+          subfolder: androidSaveFolder,
         );
         if (path != null && path.isNotEmpty) {
-          return '$_label/$fileName';
+          return;
         }
       } on Exception {
-        // Fall through to the app's own folder rather than losing the page.
+        // Fall through to the app's own folder rather than losing the run.
       }
-
       await FileSaver.instance.saveFile(
+        name: _stem,
+        bytes: bytes,
+        fileExtension: 'zip',
+        mimeType: MimeType.zip,
+      );
+      return;
+    }
+
+    final String path = freeFilePath(
+      folder.path,
+      zip.fileName,
+      isTaken: (String candidate) => File(candidate).existsSync(),
+    );
+    await File(path).writeAsBytes(bytes, flush: true);
+  }
+
+  /// The line shown once the run ends.
+  String describe(int count) {
+    final String photos = count == 1 ? 'photo' : 'photos';
+    if (mode == PageSaveMode.zip) {
+      return 'Saved $count $photos as ${_zip!.fileName} in $_label';
+    }
+    return 'Saved $count $photos in $_label';
+  }
+
+  /// A phone has no folder of its own: the pages go to the shared Downloads.
+  Future<String> _saveToPhone(
+    Uint8List bytes,
+    int number, {
+    required String subfolder,
+  }) async {
+    final String fileName = pageFileName(number);
+    try {
+      final String? path = await FileSaver.instance.saveToDownloads(
         name: '$number',
         bytes: bytes,
         fileExtension: 'jpg',
         mimeType: MimeType.jpeg,
+        subfolder: subfolder,
       );
-      return fileName;
+      if (path != null && path.isNotEmpty) {
+        return '$_label/$fileName';
+      }
+    } on Exception {
+      // Fall through to the app's own folder rather than losing the page.
     }
 
-    final File file = File(
-      '${folder.path}${Platform.pathSeparator}$fileName',
+    await FileSaver.instance.saveFile(
+      name: '$number',
+      bytes: bytes,
+      fileExtension: 'jpg',
+      mimeType: MimeType.jpeg,
     );
-    await file.writeAsBytes(bytes, flush: true);
-    return prettyPath(file.path);
+    return fileName;
   }
+
+  static String _join(String folder, String name) =>
+      '$folder${Platform.pathSeparator}$name';
 }

@@ -1,7 +1,9 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/pdf_builder.dart';
+import '../core/platform_info.dart';
 import 'image_picker_service.dart';
+import 'page_save_mode.dart';
 import 'save_location.dart';
 
 /// The parts of the output setup worth remembering between runs.
@@ -51,6 +53,7 @@ class SettingsStore {
   static const String _photoSourceKey = 'photoSource';
   static const String _askSaveKey = 'askWhereToSave';
   static const String _dismissedUpdateKey = 'dismissedUpdate';
+  static const String _pageSaveModeKey = 'pageSaveMode';
 
   /// Names stored on disk can outlive an enum, so an unknown one falls back to
   /// the default instead of throwing.
@@ -151,6 +154,30 @@ class SettingsStore {
       await prefs.setString(_dismissedUpdateKey, version);
     } on Exception {
       // Best effort: the banner reappearing is a small annoyance, not a bug.
+    }
+  }
+
+  /// Whether the photos of a PDF leave as one zip, a folder, or one file per
+  /// page. The first run of a platform picks its own good default.
+  Future<PageSaveMode> loadPageSaveMode() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      return _stored(
+        PageSaveMode.values,
+        prefs.getString(_pageSaveModeKey),
+        defaultPageSaveMode(web: isWeb),
+      );
+    } on Exception {
+      return defaultPageSaveMode(web: isWeb);
+    }
+  }
+
+  Future<void> savePageSaveMode(PageSaveMode mode) async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_pageSaveModeKey, mode.name);
+    } on Exception {
+      // Best effort: the current session keeps the choice it was given.
     }
   }
 
