@@ -1,0 +1,5 @@
+* Choose how the photos of a PDF are saved: one zip, a folder, or one file each.
+* On the web, the photos arrive as one zip or as one file per page.
+* The zip is packed without deflating JPEGs, so long PDFs finish faster.
+* The Android build finds its own SDK, without a flutter config tweak.
+* A missing Android SDK now stops the build with a clear message and a fix.
