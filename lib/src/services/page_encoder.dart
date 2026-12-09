@@ -1,7 +1,8 @@
-import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
+
+import '../core/background_job.dart';
 
 /// Turns PDFium's bitmap into the JPEG that gets saved.
 ///
@@ -56,14 +57,15 @@ class PageEncoder {
   }
 }
 
-/// Hands one page to `Isolate.run`.
+/// Hands one page to a background isolate, or to the page's own thread on the
+/// web, where there are none.
 ///
-/// The closure is made here, at the top level, with only the pixels and two
-/// ints in scope on purpose: a closure carries the context of the function that
-/// made it, and a context that reaches the screen — a state object, a callback,
-/// a completer — makes the message unsendable.
+/// The closure is made here with only the pixels and two ints in scope on
+/// purpose: a closure carries the context of the function that made it, and a
+/// context that reaches the screen — a state object, a callback, a completer —
+/// makes the message unsendable.
 Future<Uint8List> _encodeOnIsolate(Uint8List pixels, int width, int height) {
-  return Isolate.run(
+  return runInBackground(
     () => PageEncoder.encodeSync(pixels, width: width, height: height),
   );
 }

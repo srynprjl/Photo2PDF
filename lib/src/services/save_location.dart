@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../core/platform_info.dart';
 
 /// The folder name used inside the shared Downloads folder on Android.
 const String androidSaveFolder = 'Photo2PDF';
@@ -11,6 +11,8 @@ class SaveLocation {
   ///
   /// Android ignores it: a phone app can only write into the shared
   /// `Downloads/Photo2PDF` folder without asking, or use a system dialog.
+  /// The browser ignores it too: a web page cannot choose a folder, so every
+  /// PDF is a download.
   final String? folder;
 
   /// Show the system file dialog for every PDF instead of writing straight to
@@ -43,27 +45,26 @@ String defaultSaveFolderFor(
 
 /// The default folder on this machine.
 String defaultSaveFolder() {
-  final Map<String, String> env = Platform.environment;
-  final String home = env['HOME'] ??
-      env['USERPROFILE'] ??
-      Directory.current.path;
-  final String separator = Platform.pathSeparator;
+  final FolderInfo info = folderInfo();
   return defaultSaveFolderFor(
-    home,
-    hasDownloads: Directory('$home${separator}Downloads').existsSync(),
-    separator: separator,
+    info.home,
+    hasDownloads: info.hasDownloads,
+    separator: info.separator,
   );
 }
 
 /// A path in [directory] that is not taken yet: `scan.pdf`, then `scan (2).pdf`.
+///
+/// [isTaken] answers whether the name is in use; the caller owns the file
+/// system, so this stays free of `dart:io` and runs in a browser too.
 String freeFilePath(
   String directory,
   String fileName, {
-  bool Function(String path)? isTaken,
+  required bool Function(String path) isTaken,
 }) {
-  final bool Function(String) taken =
-      isTaken ?? (String path) => File(path).existsSync();
-  final String separator = Platform.pathSeparator;
+  final String separator = directory.endsWith('/')
+      ? '/'
+      : folderInfo().separator;
   final String prefix = directory.endsWith(separator) || directory.endsWith('/')
       ? directory
       : '$directory$separator';
@@ -75,7 +76,7 @@ String freeFilePath(
 
   String candidate = '$prefix$fileName';
   // Bounded so a broken "is it taken" answer can never spin forever.
-  for (int counter = 2; counter < 1000 && taken(candidate); counter++) {
+  for (int counter = 2; counter < 1000 && isTaken(candidate); counter++) {
     candidate = '$prefix$stem ($counter)$suffix';
   }
   return candidate;
@@ -94,9 +95,8 @@ String pageFileName(String sourceName, int number) {
 
 /// Shortens an absolute path so it fits in a snackbar: `~/Downloads/x.pdf`.
 String prettyPath(String path, {String? home}) {
-  final String? prefix =
-      home ?? Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'];
-  if (prefix == null || prefix.isEmpty || !path.startsWith(prefix)) {
+  final String prefix = home ?? folderInfo().home;
+  if (prefix.isEmpty || !path.startsWith(prefix)) {
     return path;
   }
   if (path.length == prefix.length) {
@@ -110,9 +110,12 @@ String saveLocationLabel(SaveLocation location, {bool? android}) {
   if (location.askEveryTime) {
     return 'Ask every time';
   }
-  final bool onAndroid = android ?? (Platform.isAndroid || Platform.isIOS);
+  final bool onAndroid = android ?? isPhoneOS;
   if (onAndroid) {
     return 'Downloads/$androidSaveFolder';
+  }
+  if (isWeb) {
+    return 'Your downloads folder';
   }
   return prettyPath(location.folder ?? defaultSaveFolder());
 }

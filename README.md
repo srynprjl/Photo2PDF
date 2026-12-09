@@ -14,7 +14,7 @@
   </p>
 </div>
 
-Photo2PDF is an offline photo and PDF converter for Android and desktop. Combine photos into a single PDF, or export PDF pages as individual JPEG images. Files are processed locally on your device — they are not uploaded to a server.
+Photo2PDF is an offline photo and PDF converter for Android, desktop and the web. Combine photos into a single PDF, or export PDF pages as individual JPEG images. Files are processed locally on your device — the web build works in the browser and sends no photo anywhere.
 
 ## Features
 
@@ -26,7 +26,8 @@ Select images from your gallery, file browser, or camera, arrange them in the or
 - **Camera capture:** take photos inside the app and add them to the current selection.
 - **Reorder pages:** arrange selected photos before creating the PDF.
 - **Drag and drop:** add files by dropping them onto the desktop window.
-- **Page formats:** A4, Letter, or Fit image.
+- **Rotate photos:** turn a sideways shot a quarter turn before it goes in.
+- **Page formats:** A4, A5, Letter, or Fit image.
 - **Orientation:** Auto, Vertical, or Horizontal.
 - **Image placement:** Fit preserves the whole image; Fill covers the page and crops the edges when necessary.
 - **Margins:** configurable from 0 to 30 mm for fixed page sizes.
@@ -49,6 +50,22 @@ Choose a PDF, select the pages you want, and export them as JPEG images.
 ### Designed to stay responsive
 
 Conversion work runs away from the UI thread. Progress is reported as pages are processed, so the interface remains responsive during larger jobs.
+
+### In the browser
+
+The same app runs as a web page. Photos are picked from the device or dropped on the page, the PDF is built in the tab, and the browser downloads the result.
+
+- **No upload:** the photos and the PDF stay on the user's machine.
+- **No install:** open the page and work.
+- **Same output controls:** page size, orientation, margins, compression and password.
+
+A few things are different in a browser, because a page has no file system of its own:
+
+- Every PDF and every photo is a normal download; there is no folder to choose.
+- Drag and drop stays off on the web, and the camera button is for phones.
+- The saved photo selection lives in memory for the open tab only.
+- The update check is not run, since a page is always the newest version.
+- PDF work runs on the page's own thread, because the browser has no isolates. A long document keeps the tab busy for a few seconds.
 
 ## Screenshots
 
@@ -119,6 +136,7 @@ sha256sum -c SHA256SUMS
 |---|---|
 | Android | `Downloads/Photo2PDF` |
 | Linux desktop | `~/Downloads/Photo2PDF`, falling back to `~/Documents/Photo2PDF` |
+| Web | The browser's downloads folder |
 
 You can choose another folder or ask the app to prompt for a destination each time. The current photo selection is stored in the app's private support directory, not in your gallery. It is cleared when you clear the selection or choose **Start fresh**.
 
@@ -159,7 +177,12 @@ flutter build windows --release
 
 # macOS
 flutter build macos --release
+
+# Web
+flutter build web --release
 ```
+
+The web build is written to `build/web`. Serve that folder from any static web server; the app needs HTTPS for picking files out of some phone galleries, and no server-side code.
 
 ### Run checks
 
@@ -168,7 +191,7 @@ flutter analyze
 flutter test
 ```
 
-The project README currently documents 78 tests; check the test output for the count in your checkout.
+The project README currently documents 87 tests; check the test output for the count in your checkout.
 
 ## How releases are built
 

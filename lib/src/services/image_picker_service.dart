@@ -1,10 +1,10 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show compute;
 
 import '../core/photo_info.dart';
+import '../core/platform_info.dart';
 import '../core/photo_normalizer.dart';
 import '../core/platform_decoder.dart';
 import '../models/selected_image.dart';
@@ -89,19 +89,15 @@ class ImagePickerService {
   /// Photos dropped onto the desktop window, which arrive as plain paths.
   ///
   /// They go through the same checks as picked files, so an unsupported file is
-  /// reported rather than half-added.
+  /// reported rather than half-added. A browser drop gives a blob URL instead,
+  /// which nothing here can read; drops are turned off there.
   Future<PickedImages> addPaths(List<String> paths) async {
     final List<SelectedImage> images = <SelectedImage>[];
     final List<String> rejected = <String>[];
 
     for (final String path in paths) {
-      final String name = path.split(Platform.pathSeparator).last;
-      Uint8List? bytes;
-      try {
-        bytes = await File(path).readAsBytes();
-      } on Exception {
-        bytes = null;
-      }
+      final String name = fileNameFromPath(path);
+      final Uint8List? bytes = await readFileBytes(path);
       final SelectedImage? image = await _toSelected(bytes, name);
       if (image == null) {
         rejected.add(name);

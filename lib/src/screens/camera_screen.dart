@@ -1,9 +1,9 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/platform_info.dart';
 import '../widgets/notices.dart';
 
 /// Takes photos with the device camera, one page after another.
@@ -114,7 +114,7 @@ class _CameraScreenState extends State<CameraScreen> {
     try {
       final XFile file = await controller.takePicture();
       final Uint8List bytes = await file.readAsBytes();
-      await _deleteQuietly(file.path);
+      await deleteFileQuietly(file.path);
       if (!mounted) return;
       setState(() => _shots.add(bytes));
     } on CameraException catch (error) {
@@ -139,14 +139,6 @@ class _CameraScreenState extends State<CameraScreen> {
     if (!mounted) return;
     setState(() => _controller = null);
     await _start();
-  }
-
-  static Future<void> _deleteQuietly(String path) async {
-    try {
-      await File(path).delete();
-    } on FileSystemException {
-      // The system clears its own cache; a leftover file is harmless.
-    }
   }
 
   /// Hands whatever was captured back to the converter.

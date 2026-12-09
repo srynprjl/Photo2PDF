@@ -1,4 +1,3 @@
-import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:desktop_drop/desktop_drop.dart';
@@ -6,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/pdf_builder.dart';
+import '../core/platform_info.dart';
 import '../models/selected_image.dart';
 import '../services/draft_store.dart';
 import '../services/image_picker_service.dart';
@@ -57,12 +57,13 @@ class _ConverterScreenState extends State<ConverterScreen> {
   /// The settings screen sits on top, so drops there are not ours.
   bool _settingsOpen = false;
 
-  static final bool _isDesktop =
-      Platform.isLinux || Platform.isWindows || Platform.isMacOS;
+  /// Desktop can take a file dropped on the window; the browser cannot read a
+  /// dropped file yet, so drag and drop stays off there.
+  static final bool _isDesktop = isDesktopOS;
 
   /// The camera plugin only covers phones, so the buttons stay hidden on
   /// desktop rather than opening a screen that cannot show a preview.
-  static final bool _canTakePhotos = Platform.isAndroid || Platform.isIOS;
+  static final bool _canTakePhotos = isPhoneOS;
 
   /// What the last visit left behind, waiting for a yes or a no.
   List<SelectedImage>? _draft;
@@ -315,17 +316,20 @@ class _ConverterScreenState extends State<ConverterScreen> {
             return Column(
               children: <Widget>[
                 Expanded(child: _buildImageArea(context)),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: ConstrainedBox(
-                    // The panel scrolls its own settings and keeps the buttons
-                    // visible, so this only has to leave the list some room.
-                    constraints: BoxConstraints(
-                      maxHeight: constraints.maxHeight * 0.65,
+                // Nothing to convert yet: the empty state is the whole screen,
+                // rather than a sliver above a panel of options.
+                if (_images.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    child: ConstrainedBox(
+                      // The panel scrolls its own settings and keeps the buttons
+                      // visible, so this only has to leave the list some room.
+                      constraints: BoxConstraints(
+                        maxHeight: constraints.maxHeight * 0.65,
+                      ),
+                      child: panel,
                     ),
-                    child: panel,
                   ),
-                ),
               ],
             );
           },
@@ -475,8 +479,7 @@ class _ConverterScreenState extends State<ConverterScreen> {
       // The camera plugin has no desktop build, so a saved Camera choice falls
       // back to the gallery if the app is ever opened somewhere else.
       final bool wantsCamera =
-          _photoSource == PhotoSource.camera &&
-          (Platform.isAndroid || Platform.isIOS);
+          _photoSource == PhotoSource.camera && isPhoneOS;
       if (wantsCamera) {
         final List<Uint8List> shots = await CameraScreen.open(context);
         if (!mounted || shots.isEmpty) return;

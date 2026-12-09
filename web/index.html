@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Turn photos into one PDF in your browser. The photos never leave your device.">
+  <meta name="theme-color" content="#4F5BD5">
+  <meta name="color-scheme" content="light dark">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Photo2PDF">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Photo2PDF</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <!--
+    The page is blank until the Flutter code starts, so the first paint says
+    what is loading instead of showing a white screen.
+  -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #FBF8FF; }
+    .boot {
+      display: flex;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #4A4459;
+      gap: 12px;
+    }
+    .boot img { width: 40px; height: 40px; }
+    @media (prefers-color-scheme: dark) {
+      html, body { background: #15121B; }
+      .boot { color: #CDC4D6; }
+    }
+  </style>
+  <noscript>
+    <p style="font-family: sans-serif; padding: 24px;">
+      Photo2PDF needs JavaScript switched on.
+    </p>
+  </noscript>
+  <div id="boot" class="boot">
+    <img src="icons/Icon-192.png" alt="">
+    <span>Loading Photo2PDF…</span>
+  </div>
+
+  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // The Flutter view paints over the loading line; take it out once it does.
+    window.addEventListener('flutter-first-frame', function () {
+      var boot = document.getElementById('boot');
+      if (boot) boot.remove();
+    });
+  </script>
+</body>
+</html>

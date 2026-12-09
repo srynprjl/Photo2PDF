@@ -1,7 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:package_info_plus/package_info_plus.dart';
+
+import 'release_fetch.dart';
 
 /// A newer release than the one running, as published on GitHub.
 class AppRelease {
@@ -41,40 +42,26 @@ class UpdateCheck {
   Future<AppRelease?> check() async {
     try {
       final String current = (await PackageInfo.fromPlatform()).version;
-      final HttpClient client = HttpClient()
-        ..connectionTimeout = const Duration(seconds: 6);
-      try {
-        final HttpClientRequest request = await client.getUrl(_latest);
-        request.headers.set(HttpHeaders.userAgentHeader, 'Photo2PDF');
-        request.headers.set(
-          HttpHeaders.acceptHeader,
-          'application/vnd.github+json',
-        );
-        final HttpClientResponse response = await request.close();
-        if (response.statusCode != HttpStatus.ok) {
-          return null;
-        }
-
-        final Object? decoded = jsonDecode(
-          await response.transform(utf8.decoder).join(),
-        );
-        if (decoded is! Map<String, dynamic>) {
-          return null;
-        }
-        final Object? tag = decoded['tag_name'];
-        final Object? url = decoded['html_url'];
-        if (tag is! String || url is! String) {
-          return null;
-        }
-
-        final String version = tag.startsWith('v') ? tag.substring(1) : tag;
-        if (!isNewerVersion(version, current)) {
-          return null;
-        }
-        return AppRelease(version: version, currentVersion: current, url: url);
-      } finally {
-        client.close(force: true);
+      final String? body = await fetchLatestReleaseBody(_latest);
+      if (body == null) {
+        return null;
       }
+
+      final Object? decoded = jsonDecode(body);
+      if (decoded is! Map<String, dynamic>) {
+        return null;
+      }
+      final Object? tag = decoded['tag_name'];
+      final Object? url = decoded['html_url'];
+      if (tag is! String || url is! String) {
+        return null;
+      }
+
+      final String version = tag.startsWith('v') ? tag.substring(1) : tag;
+      if (!isNewerVersion(version, current)) {
+        return null;
+      }
+      return AppRelease(version: version, currentVersion: current, url: url);
     } catch (_) {
       // Offline, rate limited, no releases, no platform implementation: all of
       // it means "no banner", and none of it may reach the user as an error.

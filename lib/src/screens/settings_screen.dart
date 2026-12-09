@@ -1,8 +1,7 @@
-import 'dart:io';
-
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/platform_info.dart';
 import '../services/image_picker_service.dart';
 import '../services/save_location.dart';
 import '../services/settings_store.dart';
@@ -20,7 +19,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   PhotoSource _photoSource = PhotoSource.gallery;
   bool _ready = false;
 
-  bool get _isPhone => Platform.isAndroid || Platform.isIOS;
+  bool get _isPhone => isPhoneOS;
 
   @override
   void initState() {
@@ -92,25 +91,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: 20),
                 const _SectionTitle('Save location'),
-                _SaveLocationCard(
-                  location: _location,
-                  isPhone: _isPhone,
-                  onChangeFolder: _pickFolder,
-                  onUseDefaultFolder: _location.folder == null
-                      ? null
-                      : _useDefaultFolder,
-                  onAskEveryTime: (bool value) =>
-                      _setLocation(_location.copyWith(askEveryTime: value)),
-                ),
-                const SizedBox(height: 12),
-                _Hint(
-                  _isPhone
-                      ? 'Android only lets an app write into its own folder in '
-                            'Downloads without asking. Turn on "Ask each time" to '
-                            'put a PDF somewhere else.'
-                      : 'Turning this off keeps PDFs in the folder above, so '
-                            'one tap is enough to save.',
-                ),
+                if (isWeb)
+                  const Card(
+                    child: ListTile(
+                      leading: Icon(Icons.file_download_outlined),
+                      title: Text('Downloads'),
+                      subtitle: Text(
+                        'A web page cannot write to a folder. Each PDF is a '
+                        'download, and the browser decides where it goes.',
+                      ),
+                    ),
+                  )
+                else ...<Widget>[
+                  _SaveLocationCard(
+                    location: _location,
+                    isPhone: _isPhone,
+                    onChangeFolder: _pickFolder,
+                    onUseDefaultFolder: _location.folder == null
+                        ? null
+                        : _useDefaultFolder,
+                    onAskEveryTime: (bool value) =>
+                        _setLocation(_location.copyWith(askEveryTime: value)),
+                  ),
+                  const SizedBox(height: 12),
+                  _Hint(
+                    _isPhone
+                        ? 'Android only lets an app write into its own folder '
+                              'in Downloads without asking. Turn on "Ask each '
+                              'time" to put a PDF somewhere else.'
+                        : 'Turning this off keeps PDFs in the folder above, so '
+                              'one tap is enough to save.',
+                  ),
+                ],
               ],
             ),
     );
